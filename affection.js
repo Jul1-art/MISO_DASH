@@ -1,12 +1,30 @@
 import {brushes} from './pixel.js';
 
+// Sample a 50 ms window around the playhead. The jaw follows both little
+// barks independently, without opening on the quiet breath between them.
+function mouthOpening(source, age, cat){
+  if(!source) return 0;
+  const {buffer, playbackRate}=source;
+  const t=age*playbackRate.value;
+  if(t>=buffer.duration) return 0;
+  // The cat opens early and trails off into a closed hum.
+  if(cat) return Math.sin(Math.PI*(1-(1-t/buffer.duration)**1.6));
+  const samples=buffer.getChannelData(0);
+  const center=Math.round(t*buffer.sampleRate), half=Math.round(.025*buffer.sampleRate);
+  let energy=0;
+  const end=Math.min(center+half,samples.length);
+  for(let i=Math.max(0,center-half);i<end;i++) energy+=samples[i]*samples[i];
+  const rms=Math.sqrt(energy/(2*half));
+  return Math.sqrt(Math.max(0,Math.min(1,(rms-.009)/.13)));
+}
+
 // The button follows the drawn mascot, not viewport breakpoints. It stays
 // keyboard accessible but leaves the pixels (including the hearts) on canvas.
 export function petting(button, speak) {
-  let last=-10,call=-10,callDuration=0,dist=0,oldX,oldY,side=0,wag=0,lean=0,joy=0;
+  let last=-10,call=-10,source,dist=0,oldX,oldY,side=0,wag=0,lean=0,joy=0;
   let hearts=[],count=0,previous=0,geometry;
   function clear(){
-    last=call=-10;oldX=oldY=undefined;dist=joy=lean=wag=0;hearts=[];
+    last=call=-10;source=null;oldX=oldY=undefined;dist=joy=lean=wag=0;hearts=[];
   }
   function position(w,h,x,y,s){
     const key=[w,h,x,y,s].join(':');
@@ -30,8 +48,8 @@ export function petting(button, speak) {
     // Give the bark and the longer meow room to decay. A silent hover
     // before browser audio unlock must not consume the next audible tap.
     if(now-call>(press?.8:1.8)){
-      const duration=speak(press);
-      if(duration){call=now;callDuration=duration;}
+      const playing=speak(press);
+      if(playing){call=now;source=playing;}
     }
   }
   button.addEventListener('pointermove',e=>{
@@ -58,16 +76,13 @@ export function petting(button, speak) {
     previous=now;
     const target=Math.max(0,Math.min(1,1-(now-last-.36)/.36));
     joy+=(target-joy)*(1-Math.exp(-dt*20));
-    if(joy<.01 && !target){joy=0;return null;}
+    if(joy<.01 && !target){joy=0;source=null;return null;}
     // Blend away the extra wag on release, without a jump to the idle tail.
     lean+=(side-lean)*(1-Math.exp(-dt*13));
     const tau=Math.PI*2;
     if(target===1)wag=(wag+dt*(cat?6:11))%tau;
     else wag+=(Math.round(wag/tau)*tau-wag)*(1-Math.exp(-dt*12));
-    const age=now-call;
-    // The recorded cat opens its mouth early and trails off into a closed hum.
-    const u=callDuration ? Math.min(1,age/callDuration) : 1;
-    const voice=Math.sin(Math.PI*(cat ? 1-(1-u)**1.6 : u));
+    const voice=mouthOpening(source,now-call,cat);
     return {joy,voice,side:lean,wag:wag%tau};
   }
   function draw(ctx,x,floor,s){

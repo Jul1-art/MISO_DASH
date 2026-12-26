@@ -3,7 +3,7 @@
 // Trimmed, rumble removed, softened midrange and level, fades at both ends.
 // 16 kHz mono PCM16-LE, embedded so a first tap can play synchronously
 // on mobile. Decoded only once, when the cat is actually petted.
-const pcm = `AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+export const meow = `AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
 AQABAAEAAQACAAEAAgACAAEAAQABAAAA/////////v///////////wAAAAD//////v/8//z//f/9//3//v/+//3//v//////AAABAAEAAQABAAAA
 /P/6//r/+P/4//v//f8AAAQABwAIAAwADgANAAgABAABAP///v////z/+//8//7/AwAIAAcAAwAFAAYABwAFAAUABAD///v/+/8BAAsADQAOAA0A
 CgAHAAcABwAAAP3//f////v/+f/9//f/9f/0/+7/4P/j/+j/5v/1/wIABAAKABwAHAARAA4A/f/o/+L/4v/U/8n/0f/O/9L/6//+/wAACwAZACIA
@@ -255,14 +255,3 @@ BQADAAEAAQAAAP7/AAABAAEAAwADAAIABAAEAAQABAACAAAAAAAAAP3//f/9//z//P/9//3//P/9////
 AgACAAEAAAAAAP///v/+//7//v///////////////////wAAAAABAAEAAQAAAAAAAAD//wAAAAAAAAAAAAABAAEAAQABAAAAAAAAAAAAAAAAAP//
 //8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
 AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA`;
-
-export function meow(ctx) {
-  const bytes = atob(pcm);
-  const buffer = ctx.createBuffer(1, bytes.length / 2, 16000);
-  const data = buffer.getChannelData(0);
-  for (let i = 0, j = 0; i < data.length; i++, j += 2) {
-    const sample = bytes.charCodeAt(j) | (bytes.charCodeAt(j + 1) << 8);
-    data[i] = (sample >= 32768 ? sample - 65536 : sample) / 32768;
-  }
-  return buffer;
-}

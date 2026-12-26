@@ -31,9 +31,11 @@ Envie d’une partie rapide ? **Libre** propose une course sans fin. **Défi** c
 <details>
 <summary><strong>Une petite pause avant de repartir ?</strong></summary>
 
-Sur l’accueil, passe la souris sur Miso ou touche-le. Le chien aboie, le chat miaule. Si le navigateur attend une première interaction pour jouer la musique, clique ou touche l’écran.
+Sur l’accueil, passe la souris sur Miso ou touche-le. Le chien répond par un aboiement, parfois deux de suite ; le chat miaule. Si le navigateur attend une première interaction pour jouer la musique, clique ou touche l’écran.
 
-![Le chat ferme les yeux et un cœur apparaît pendant une caresse](docs/screenshots/caresse.png)
+| Le chien | Le chat |
+| :---: | :---: |
+| ![Miso qui aboie pendant une caresse](docs/screenshots/aboiement.png) | ![Le chat ferme les yeux et un cœur apparaît pendant une caresse](docs/screenshots/caresse.png) |
 
 </details>
 
@@ -50,7 +52,7 @@ Ouvre [localhost:8000](http://127.0.0.1:8000/) dans un navigateur récent. Le se
 <details>
 <summary><strong>Actualiser les captures du README</strong></summary>
 
-Les six images sont prises dans le jeu à 1 280 × 720. Seul cet outil nécessite Node.js et Chromium. Pour le préparer une fois :
+Les sept images sont prises dans le jeu à 1 280 × 720. Seul cet outil nécessite Node.js et Chromium. Pour le préparer une fois :
 
 ```sh
 npm ci
@@ -67,3 +69,4 @@ Après une évolution visuelle, lance `npm run screenshots`. Le [script](tools/s
 - Police **Jersey 10** : The Soft Type Project Authors, [SIL Open Font License 1.1](OFL.txt).
 - Musique : *Correspondances*, [partition et synthèse Web Audio](music.js).
 - Miaulement : [Cat Meow 3.wav](https://freesound.org/people/Sadiquecat/sounds/814891/) de Sadiquecat, [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Extrait raccourci, filtré et ajusté en volume pour le jeu.
+- Aboiements : [Jack Russell barks.wav](https://freesound.org/people/cribbler/sounds/396307/) de cribbler, [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Deux extraits filtrés et ajustés en volume, joués seuls ou en duo.

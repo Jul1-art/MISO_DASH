@@ -194,7 +194,7 @@ function speak(press) {
   if (audio.state !== 'running' && !press) return false;
   const voice = call = petVoice(audio,music.fx,companion,calls[companion]++);
   voice.onended=()=>{if(call===voice)call=null;};
-  return voice.buffer.duration / voice.playbackRate.value;
+  return voice;
 }
 
 function notes(tones, duration = .082, volume = .045) {

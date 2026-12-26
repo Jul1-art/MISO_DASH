@@ -54,6 +54,9 @@ async function capture(browser) {
 
   await advance(992);
   await shot('accueil', 'ready');
+  await click('#pet');
+  await advance(112);
+  await shot('aboiement', 'ready');
   await click('#world');
   await advance(960);
   await shot('carte', 'atlas');
