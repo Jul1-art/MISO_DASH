@@ -17,6 +17,16 @@ Ouvre **Tour du monde** et choisis Tokyo. Emprunte la première rampe pour trouv
 
 Envie d’une partie rapide ? **Libre** propose une course sans fin. **Défi** change de parcours chaque jour : le but est de boucler les 300 m le plus vite possible. Tes records, tes cartes et tes achats restent dans ton navigateur.
 
+## Aide et paramètres
+
+Ouvre **?** pour regarder trois séquences enregistrées dans le jeu. La commande s’allume au moment du geste : saute à Paris, traverse les étages à Tokyo ou esquive le barrage à Shanghai. Mets en pause, déplace le curseur ou passe au ralenti **0,5×** pour revoir le timing.
+
+La **roue dentée** de l’accueil et le menu **Pause** donnent accès aux mêmes réglages : français ou anglais, son général, volumes de la musique et des effets, repères lumineux sur les toits, commandes à gauche ou à droite et distance du balayage tactile. Tes préférences restent sur cet appareil.
+
+| Revoir un geste | Adapter le jeu |
+| :--- | :--- |
+| ![La descente dans un immeuble de Tokyo avec le repère de touche dans le guide](docs/screenshots/guide.png) | ![Paramètres du jeu : langue, son, repères et commandes](docs/screenshots/parametres.png) |
+
 ## Commandes
 
 | Action | Ordinateur | Écran tactile |
@@ -52,7 +62,7 @@ Ouvre [localhost:8000](http://127.0.0.1:8000/) dans un navigateur récent. Le se
 <details>
 <summary><strong>Actualiser les captures du README</strong></summary>
 
-Les sept images sont prises dans le jeu à 1 280 × 720. Seul cet outil nécessite Node.js et Chromium. Pour le préparer une fois :
+Les neuf images sont prises dans le jeu à 1 280 × 720. Les outils de capture nécessitent Node.js et Chromium. Pour le préparer une fois :
 
 ```sh
 npm ci
@@ -60,6 +70,8 @@ npx playwright-core install chromium
 ```
 
 Après une évolution visuelle, lance `npm run screenshots`. Le [script](tools/screenshots.cjs) rejoue les scènes au clavier et à la souris dans un profil vierge, puis remplace les PNG dans [docs/screenshots](docs/screenshots) si le parcours aboutit. Vérifie ces images et inclus les changements dans le même commit que le jeu.
+
+Pour actualiser les démonstrations de l’aide, installe également FFmpeg avec les encodeurs libvpx-vp9 et libx264, puis exécute `npm run clips`. Le [script vidéo](tools/capture.cjs) joue trois parties, capture le canevas du jeu et génère les versions WebM et MP4. Si tu changes la chronologie des touches, ajuste aussi les repères de [guide.js](guide.js).
 
 </details>
 

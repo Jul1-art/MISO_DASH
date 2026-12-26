@@ -57,11 +57,19 @@ function voice(ctx,kind,note) {
 }
 
 export class Soundtrack {
-  constructor() {this.samples=new Map();}
+  constructor() {this.samples=new Map();this.musicLevel=1;this.fxLevel=1;}
+  volumes(score, effects) {
+    this.musicLevel=score/100;
+    this.fxLevel=effects/100;
+    if (!this.ctx) return;
+    const now=this.ctx.currentTime;
+    this.fx.gain.setTargetAtTime(this.enabled ? .36*this.fxLevel : 0,now,.012);
+    if(this.cue) this.mix.gain.setTargetAtTime((this.home?.45:.67)*this.musicLevel,now,.02);
+  }
   connect(ctx) {
     if(this.ctx) return;
     this.ctx=ctx;
-    this.fx=ctx.createGain();this.fx.gain.value=.36;this.fx.connect(ctx.destination);
+    this.fx=ctx.createGain();this.fx.gain.value=0;this.fx.connect(ctx.destination);
     // A suspended mobile context has no advancing clock. Wait for the
     // browser to unlock it before scheduling any part of the score.
     ctx.addEventListener('statechange',()=>this.transport());
@@ -72,14 +80,15 @@ export class Soundtrack {
   }
   enable(on) {
     this.enabled=on;
-    if(this.ctx)this.fx.gain.setTargetAtTime(on?.36:0,this.ctx.currentTime,.01);
+    if(this.ctx)this.fx.gain.setTargetAtTime(on ? .36*this.fxLevel : 0,this.ctx.currentTime,.01);
     this.transport();
   }
   transport() {
     const ctx=this.ctx;
     if(!ctx)return;
     const active=this.enabled && !document.hidden && ctx.state==='running';
-    const cue=active && (this.mode==='playing'||this.mode==='ready') ? this.mode : null;
+    const scene=this.mode==='settings' ? 'ready' : this.mode;
+    const cue=active && (scene==='playing'||scene==='ready') ? scene : null;
     if(cue===this.cue)return;
     this.cue=cue;
     const now=ctx.currentTime;
@@ -94,7 +103,7 @@ export class Soundtrack {
     if(!cue)return;
     const home=cue==='ready';
     this.mix=ctx.createGain();this.mix.gain.value=0;this.mix.connect(ctx.destination);
-    this.mix.gain.setTargetAtTime(home?.45:.67,now,.12);
+    this.mix.gain.setTargetAtTime((home?.45:.67)*this.musicLevel,now,.12);
     this.send=ctx.createDelay(1);this.send.delayTime.value=home?.459:.357;
     const echo=ctx.createGain(),highcut=ctx.createBiquadFilter();
     highcut.frequency.value=2900;echo.gain.value=.19;

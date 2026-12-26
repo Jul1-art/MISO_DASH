@@ -4,6 +4,7 @@ import {postcard} from './landmarks.js';
 import {geography,project,WIDTH,HEIGHT} from './terrain.js';
 import {flyer} from './voyage.js';
 import {seaPlate,currents} from './tides.js';
+import {t} from './i18n.js';
 
 // Offset the numbered badges in crowded areas, with short leaders to the
 // true coordinates. Distances between centres also allow for touch input.
@@ -89,22 +90,22 @@ export function createAtlas(container, levels, onPlay, onBack) {
   container.setAttribute('aria-modal','true');
   container.setAttribute('aria-labelledby','atlasTitle');
   container.innerHTML=
-    '<div class="at-heading"><button id="atlasBack" aria-label="Retour à l’accueil">'+arrow+'<span>Retour</span></button>'+
-    '<h2 id="atlasTitle">Tour du monde</h2><div class="at-stats">'+flag+'<span id="atlasScore"></span>'+heart+'<span id="atlasLives"></span></div></div>'+
-    '<div class="at-main"><div id="atlasSea"><div class="at-sheet"><canvas aria-hidden="true"></canvas><div class="at-pins" role="group" aria-label="Carte du monde"></div></div><span id="atlasHint" aria-hidden="true" hidden></span>'+
-    '<button id="atlasZoom" aria-label="Agrandir la carte" aria-pressed="false">'+loupe+'</button></div>'+
-    '<div id="atlasIndex" role="group" aria-label="Toutes les villes"></div></div>'+
-    '<div class="at-footer"><div class="at-ticket"><button id="atlasPrev" aria-label="Ville précédente">'+arrow+'</button>'+
+    '<div class="at-heading"><button id="atlasBack">'+arrow+'<span></span></button>'+
+    '<h2 id="atlasTitle"></h2><div class="at-stats">'+flag+'<span id="atlasScore"></span>'+heart+'<span id="atlasLives"></span></div></div>'+
+    '<div class="at-main"><div id="atlasSea"><div class="at-sheet"><canvas aria-hidden="true"></canvas><div class="at-pins" role="group"></div></div><span id="atlasHint" aria-hidden="true" hidden></span>'+
+    '<button id="atlasZoom" aria-pressed="false">'+loupe+'</button></div>'+
+    '<div id="atlasIndex" role="group"></div></div>'+
+    '<div class="at-footer"><div class="at-ticket"><button id="atlasPrev">'+arrow+'</button>'+
     '<div class="at-print"><canvas id="atlasArt" width="448" height="192" aria-hidden="true"></canvas>'+
-    '<span id="atlasStamp" role="img" aria-label="Carte postale trouvée" title="Carte postale trouvée" hidden>'+
+    '<span id="atlasStamp" role="img" hidden>'+
       '<svg viewBox="0 0 18 15"><path fill="#322343" d="M0 0h18v15H0z"/><path fill="#ffe7aa" d="M1 1h16v12H1z"/>'+
       '<path fill="#ec6253" d="M1 2h2v2H1zM5 2h2v2H5zM9 2h2v2H9zM13 2h2v2h-2z"/>'+
       '<path fill="#299e94" d="M3 6h5v5H3z"/><path fill="#925270" d="M10 7h5v1h-5zM10 10h4v1h-4z"/></svg></span></div>'+
     '<div class="at-city" aria-live="polite" aria-atomic="true"><div id="atlasNumber"></div><h3 id="atlasCity"></h3><div id="atlasStats"></div></div>'+
     '<div class="at-strip" aria-hidden="true">'+stamp+'</div>'+
-    '<button id="atlasNext" aria-label="Ville suivante">'+arrow+'</button></div>'+
-    '<div class="at-actions"><button id="atlasToggle" aria-controls="atlasIndex" aria-expanded="false"><svg viewBox="0 0 14 14" aria-hidden="true"><path fill="currentColor" d="M0 0h6v6H0zM8 0h6v6H8zM0 8h6v6H0zM8 8h6v6H8z"/></svg><span>Villes</span></button>'+
-    '<button id="atlasPlay"><svg viewBox="0 0 12 16" aria-hidden="true"><path fill="currentColor" d="M0 0h3v2h3v2h3v2h3v4H9v2H6v2H3v2H0z"/></svg><span>Jouer</span></button></div></div>';
+    '<button id="atlasNext">'+arrow+'</button></div>'+
+    '<div class="at-actions"><button id="atlasToggle" aria-controls="atlasIndex" aria-expanded="false"><svg viewBox="0 0 14 14" aria-hidden="true"><path fill="currentColor" d="M0 0h6v6H0zM8 0h6v6H8zM0 8h6v6H0zM8 8h6v6H8z"/></svg><span></span></button>'+
+    '<button id="atlasPlay"><svg viewBox="0 0 12 16" aria-hidden="true"><path fill="currentColor" d="M0 0h3v2h3v2h3v2h3v4H9v2H6v2H3v2H0z"/></svg><span></span></button></div></div>';
   const get=id=>container.querySelector('#atlas'+id);
   const sea=get('Sea'), chart=sea.querySelector('canvas'),ctx=chart.getContext('2d');
   let selected=0,completed=new Set(),collected=new Set(),refill=false,frame,plate,map,openList=false;
@@ -115,7 +116,7 @@ export function createAtlas(container, levels, onPlay, onBack) {
   function toggleList(value){
     hint.hidden=true;openList=value;
     container.classList.toggle('at-list',value);
-    get('Toggle').querySelector('span').textContent=value?'Carte':'Villes';
+    get('Toggle').querySelector('span').textContent=value?t('Carte','Map'):t('Villes','Cities');
     get('Toggle').setAttribute('aria-expanded',value);
     if(value)scrollToSelection();
   }
@@ -130,20 +131,36 @@ export function createAtlas(container, levels, onPlay, onBack) {
     const y=rect.top-frame.top-hint.offsetHeight-13;
     hint.style.top=(y>5?y:rect.bottom-frame.top+8)+'px';
   }
-  levels.forEach((level,i)=>{
+  const pinGroup=sea.querySelector('.at-pins');
+  levels.forEach((_,i)=>{
     const pin=document.createElement('button'),row=document.createElement('button');
     pin.className='at-pin';pin.textContent=i+1;
-    pin.setAttribute('aria-label',label(i)+' · '+level.name);
     pin.onclick=()=>{hint.hidden=true;choose(i);};
     pin.onpointerenter=e=>{if(e.pointerType==='mouse'&&!e.buttons)showHint(i);};
     pin.onfocus=()=>{if(pin.matches(':focus-visible'))showHint(i);};
     pin.onpointerleave=pin.onblur=()=>{hint.hidden=true;};
-    sea.querySelector('.at-pins').append(pin);pins.push(pin);
-    row.innerHTML='<canvas aria-hidden="true"></canvas><span>'+label(i)+'</span>';
-    const caption=document.createElement('strong');caption.textContent=level.name;row.append(caption);
+    pinGroup.append(pin);pins.push(pin);
+    row.innerHTML='<canvas aria-hidden="true"></canvas><span>'+label(i)+'</span><strong></strong>';
     row.onclick=()=>{ choose(i); if(!narrow.matches) {toggleList(false);get('Play').focus({preventScroll:true});} };
     get('Index').append(row);rows.push(row);
   });
+  // Settings can change while the atlas is closed. Relabel the existing
+  // controls when opening it, keeping the illustrated thumbnails intact.
+  function localize(){
+    get('Title').textContent=t('Tour du monde','World Tour');
+    get('Back').querySelector('span').textContent=t('Retour','Back');
+    get('Back').setAttribute('aria-label',t('Retour à l’accueil','Back to main menu'));
+    pinGroup.setAttribute('aria-label',t('Carte du monde','World map'));
+    get('Index').setAttribute('aria-label',t('Toutes les villes','All cities'));
+    get('Prev').setAttribute('aria-label',t('Ville précédente','Previous city'));
+    get('Next').setAttribute('aria-label',t('Ville suivante','Next city'));
+    get('Stamp').title=t('Carte postale trouvée','Postcard collected');
+    get('Stamp').setAttribute('aria-label',get('Stamp').title);
+    levels.forEach(({name},i)=>{
+      pins[i].setAttribute('aria-label',label(i)+' · '+name);
+      rows[i].querySelector('strong').textContent=name;
+    });
+  }
   function scrollToSelection(){
     const list=get('Index'), row=rows[selected];
     if(!list.clientHeight)return;
@@ -158,10 +175,11 @@ export function createAtlas(container, levels, onPlay, onBack) {
     if(index!==selected){from=position(elapsed,selected,from,start);start=elapsed;}
     selected=index;
     get('City').textContent=level.name;
-    get('Number').textContent='NIVEAU '+label(index)+(completed.has(index)?'  ·  TERMINÉ':index===19?'  ·  FINALE':'');
+    get('Number').textContent=t('NIVEAU ','LEVEL ')+label(index)+
+      (completed.has(index)?t('  ·  TERMINÉ','  ·  CLEARED'):index===19?'  ·  FINALE':'');
     get('Stats').textContent=level.meters+' m'+(level.bosses?'  ·  '+level.bosses+' duel'+(level.bosses>1?'s':''):'');
     get('Stamp').hidden=!collected.has(index);
-    get('Play').setAttribute('aria-label',(refill?'Repartir avec 20 vies à ':'Jouer à ')+level.name);
+    get('Play').setAttribute('aria-label',(refill?t('Repartir avec 20 vies à ','Restart with 20 lives in '):t('Jouer à ','Play in '))+level.name);
     for(const group of [pins,rows])group.forEach((el,i)=>{
       el.setAttribute('aria-pressed',String(i===index));el.classList.toggle('at-done',completed.has(i));
       el.tabIndex=i===index?0:-1;
@@ -186,7 +204,7 @@ export function createAtlas(container, levels, onPlay, onBack) {
   function setZoom(on){
     zoom=on?(sea.clientWidth<750?2.5:1.85):1;
     lens.setAttribute('aria-pressed',on);
-    lens.title=on?'Vue d’ensemble':'Agrandir la carte';
+    lens.title=on?t('Vue d’ensemble','Zoom out'):t('Agrandir la carte','Zoom in');
     lens.setAttribute('aria-label',lens.title);
     sea.classList.toggle('at-detail',on);centerOnStop();
   }
@@ -269,16 +287,16 @@ export function createAtlas(container, levels, onPlay, onBack) {
   });
   return {
     open(index,cleared,lives,previous=index,stamps=[],companion='dog'){
-      cancelAnimationFrame(frame);container.hidden=false;
+      cancelAnimationFrame(frame);localize();container.hidden=false;
       completed=new Set(cleared);collected=new Set(stamps);
       selected=previous;from=parking[previous];start=-2;pilot=companion;
       plate=null;setZoom(false);
       refill=!lives;
-      get('Play').querySelector('span').textContent=refill?'Repartir':'Jouer';
+      get('Play').querySelector('span').textContent=refill?t('Repartir','Restart'):t('Jouer','Play');
       get('Play').classList.toggle('at-refill',refill);
       get('Score').textContent=completed.size+'/'+levels.length;
       get('Lives').textContent=lives;
-      get('Lives').setAttribute('aria-label',lives+' vies');
+      get('Lives').setAttribute('aria-label',lives+(lives===1?t(' vie',' life'):t(' vies',' lives')));
       toggleList(false);choose(index);reframe();resize.observe(sea);
       get('Play').focus({preventScroll:true});last=performance.now();frame=requestAnimationFrame(tick);
     },

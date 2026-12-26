@@ -4,9 +4,9 @@
   --pixel:Jersey,monospace; --sans:system-ui,sans-serif; --pad:clamp(14px,3.5vmin,38px);
 }
 * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
-[hidden],html:not([data-mode=playing]) #pause, html:not([data-mode=ready]) :is(#menu,#help),
-:is([data-mode=ready],[data-mode=help],[data-mode=shop]) #city,
-html:not(:is([data-mode=ready],[data-mode=help],[data-mode=shop])) #cover { display:none!important; }
+[hidden],html:not([data-mode=playing]) #pause, html:not([data-mode=ready]) :is(#menu,#help,#settings),
+:is([data-mode=ready],[data-mode=help],[data-mode=shop],[data-mode=settings][data-from=ready]) #city,
+html:not(:is([data-mode=ready],[data-mode=help],[data-mode=shop],[data-mode=settings][data-from=ready])) #cover { display:none!important; }
 body { margin:0; background:var(--ink); font:24px/1 var(--pixel); color:var(--paper); }
 #screen { position:fixed; inset:0; overflow:hidden; user-select:none; touch-action:none; isolation:isolate; }
 canvas { display:block; image-rendering:pixelated; }
@@ -43,21 +43,50 @@ html:not([data-mode=playing]) #record { padding:0 14px; gap:9px; font-size:23px;
 #menu h1 { position:absolute; left:var(--cx); bottom:46%; transform:translateX(-50%); width:min(43vw,72vh,800px); margin:0; }
 #logo { width:100%; }
 .choices { position:absolute; top:59%; left:var(--cx); transform:translateX(-50%); display:grid;
-  width:var(--cw); gap:clamp(10px,1.9vh,18px) 12px; grid-template-columns:.82fr 1fr 1.24fr; }
+  width:var(--cw); gap:clamp(10px,1.9vh,18px) 12px; grid-template-columns:repeat(3,minmax(0,1fr)); }
 .choices button { display:flex; align-items:center; justify-content:center; border:3px solid #1c1735; border-radius:12px; }
 #world { grid-column:1/-1; background:#ffce53; box-shadow:inset 0 4px #fff1a4,inset 0 -5px #f29a3e,0 5px #1c1735;
   height:clamp(58px,9.4vh,96px); text-transform:uppercase; font-size:clamp(26px,min(4.6vh,3.85vw),57px); color:var(--ink); gap:.34em; }
 #world canvas { width:1.04em; }
 #world span { text-align:left; line-height:.77; }
 #world small { display:block; font-size:.42em; letter-spacing:.035em; margin-top:.36em; color:#793440; text-transform:none; }
-#start svg { fill:currentColor; width:.82em; }
 html[data-mode=atlas] :is(header,#cover,#city) { display:none; }
-html:is([data-mode=help],[data-mode=shop],[data-mode=atlas]) #screen { touch-action:auto; }
-.minor { height:clamp(58px,8.1vh,86px); gap:clamp(4px,.5vw,10px); background:#31284e;
-  box-shadow:inset 0 2px #524065,0 4px #19142e; font-size:clamp(20px,min(1.97vw,3.3vh),36px); }
-.minor span { text-align:left; line-height:.94; }
-.minor small { display:block; font-size:.69em; color:#ffd692; margin-top:.22em; }
-.minor svg { width:1.04em; shape-rendering:crispEdges; }
+html:is([data-mode=help],[data-mode=shop],[data-mode=settings],[data-mode=atlas]) #screen { touch-action:auto; }
+/* Three little arcade marquees. Only the sky stretches; each emblem
+   keeps its original aspect ratio, even on a short landscape screen. */
+#start { --accent:#88f6df; --rim:#46777e; }
+#daily { --accent:#dfc2ff; --rim:#735897; }
+#shopOpen { --accent:#ffcf85; --rim:#935365; }
+.choices .minor {
+  --lip:4px; --type:min(3.6vh,36px);
+  container-type:inline-size;
+  min-width:0; height:min(15.3vh,168px); flex-direction:column;
+  background:#2b244b; color:#fff9e8; overflow:hidden;
+  box-shadow:inset 0 calc(-1 * var(--lip)) var(--rim),0 var(--lip) #19142e;
+  transition:transform .14s ease-out,background-color .14s;
+}
+.mode-art { position:relative; width:100%; flex:1; min-height:0; overflow:hidden; }
+.mode-art canvas { position:absolute; inset:0; width:100%; height:100%; margin:auto; }
+.mode-art canvas + canvas { width:auto; max-width:100%; object-fit:contain; }
+.minor > span:last-child {
+  width:100%; font-size:min(24cqi,var(--type)); line-height:.9;
+  padding:.15em 0 calc(.17em + var(--lip)); text-transform:uppercase;
+  text-align:center; text-shadow:0 2px #19142e;
+}
+.minor small {
+  display:block; font-size:.67em; margin-top:.12em; color:var(--accent);
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis; text-transform:none;
+}
+.minor .long-balance { font-size:min(.67em,14cqi); }
+:lang(en) #daily > span:last-child { font-size:min(20cqi,var(--type)); }
+@media (hover:hover) {
+  .choices .minor:hover { background:#393060; transform:translateY(-2px); }
+}
+.choices .minor:active { transform:translateY(2px); box-shadow:0 2px #19142e; }
+@media (prefers-reduced-motion:no-preference) {
+  .minor:is(:hover,:focus-visible) .mode-art canvas + canvas { animation:mode-pop .36s ease-out; }
+  @keyframes mode-pop { 40% { transform:translateY(-5%) rotate(-6deg); } 72% { transform:rotate(3deg); } }
+}
 /* The interactive region is positioned from the painted sprite. No
    extra panel over the skyline; the hand appears only on the animal. */
 #pet { position:absolute;touch-action:none;user-select:none;border-radius:40% 56% 35% 35%;
@@ -74,7 +103,7 @@ html:is([data-mode=help],[data-mode=shop],[data-mode=atlas]) #screen { touch-act
   border-radius:7px; font-size:clamp(21px,2.9vh,34px); color:#e8daea; }
 #companions canvas { width:1.48em; }
 #companions [aria-pressed=true] { color:var(--ink); }
-@media (hover:hover){ .tools button:hover,.minor:hover { background:#483964; } #world:hover { background:#ffdc75; } #companions [aria-pressed=false]:hover { background:#473959; } }
+@media (hover:hover){ .tools button:hover { background:#483964; } #world:hover { background:#ffdc75; } #companions [aria-pressed=false]:hover { background:#473959; } }
 #menu button:active,.tools button:active { filter:brightness(.91); }
 /* On a phone held sideways both columns share the space below the tools. */
 @media (min-aspect-ratio:1/1) and (max-height:610px) {
@@ -83,7 +112,7 @@ html:is([data-mode=help],[data-mode=shop],[data-mode=atlas]) #screen { touch-act
   .choices { gap:clamp(8px,2.4vh,13px) 8px; }
   .choices button { border-width:2px; border-radius:8px; }
   #world { height:clamp(39px,11vh,60px); font-size:clamp(20px,min(4.5vw,6vh),37px); }
-  .minor { height:clamp(40px,11.6vh,60px); font-size:clamp(15px,min(3.25vw,4.9vh),23px); gap:5px; }
+  .choices .minor { height:min(20vh,104px); --lip:3px; --type:min(5vh,25px); }
   #companions { top:81%; border-radius:9px; }
   #companions button { height:clamp(30px,8vh,43px); font-size:clamp(16px,4.6vh,22px); padding:0 .48em; }
 }
@@ -94,15 +123,13 @@ html:is([data-mode=help],[data-mode=shop],[data-mode=atlas]) #screen { touch-act
   #companions button { font-size:clamp(19px,3vh,32px); height:clamp(35px,5.3vh,58px); }
   .choices { top:67%; gap:clamp(9px,1.7vh,18px) 9px; }
   #world { height:clamp(46px,8vh,92px); font-size:clamp(25px,min(9vw,4.5vh),54px); }
-  .minor { height:clamp(47px,7.7vh,84px); font-size:clamp(16px,min(5.1vw,3.4vh),36px); gap:.38em; }
+  .choices .minor { height:min(14.6vh,31vw,158px); --type:min(3.6vh,36px); }
 }
 @media (max-width:550px) {
   .choices button { border-width:2px; border-radius:9px; }
-  .minor { gap:4px; }
+  .choices .minor { --lip:3px; }
   #companions button { padding-inline:.56em; }
 }
 @media (min-aspect-ratio:1/1) and (max-width:510px) {
-  .minor svg { display:none; }
-  .minor span { text-align:center; }
   #companions canvas { display:none; }
 }

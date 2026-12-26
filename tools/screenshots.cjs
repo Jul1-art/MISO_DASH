@@ -6,7 +6,7 @@ const fs = require('node:fs/promises');
 const path = require('node:path');
 const root = path.resolve(__dirname, '..');
 const formats = { '.html':'text/html', '.js':'text/javascript', '.css':'text/css',
-  '.ttf':'font/ttf', '.svg':'image/svg+xml' };
+  '.ttf':'font/ttf', '.svg':'image/svg+xml', '.webm':'video/webm', '.mp4':'video/mp4' };
 
 async function capture(browser) {
   const page = await browser.newPage({viewport:{width:1280, height:720}, locale:'fr-FR'});
@@ -125,6 +125,26 @@ async function capture(browser) {
   assert(await page.locator('#versus').isVisible());
   assert(await page.locator('#duelBanner').isHidden());
   await shot('duel', 'playing');
+  await press('Escape');
+  await click('#home');
+  await advance(416);
+  await click('#settings');
+  await shot('parametres', 'settings');
+  await click('#resume');
+  await click('#help');
+  await click('[data-guide="1"]');
+  // Seek in media time, independently of the simulated game clock.
+  await page.evaluate(async () => {
+    const video = document.querySelector('#demo');
+    if (video.readyState < 2) await new Promise(resolve => video.addEventListener('loadeddata', resolve, {once:true}));
+    video.pause();
+    const ready = new Promise(resolve => video.addEventListener('seeked', resolve, {once:true}));
+    video.currentTime = 1.71;
+    await ready;
+  });
+  await advance(80);
+  assert(await page.isVisible('#lesson .cue'));
+  await shot('guide', 'help');
   assert.deepEqual(errors, []);
   return gallery;
 }

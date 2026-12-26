@@ -3,7 +3,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "screenshots": "node tools/screenshots.cjs"
+    "screenshots": "node tools/screenshots.cjs",
+    "clips": "node tools/capture.cjs"
   },
   "devDependencies": {
     "playwright-core": "1.61.1"

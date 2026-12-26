@@ -13,11 +13,15 @@ import { daylight } from './lighting.js';
 
 import { levels, loadTour, maxLives } from './levels.js';
 import { createAtlas } from './atlas.js';
-import { drawGlobe, drawCard, guide } from './guide.js';
+import { drawGlobe, drawCard, createGuide } from './guide.js';
 import { knockout, breakAt, duration as knockoutDuration } from './knockout.js';
 import { petting } from './affection.js';
 import { petVoice } from './voices.js';
 import { Soundtrack } from './music.js';
+import { drawMenuArt } from './menuArt.js';
+
+import { t } from './i18n.js';
+import { settings } from './settings.js';
 
 const tour = loadTour();
 const music = new Soundtrack();
@@ -35,6 +39,8 @@ const affection = petting(petButton, speak);
 const calls = {dog:0, cat:0};
 let call;
 const expand = byId('expand');
+const guide = createGuide(byId('rules'));
+let settingsFrom = 'ready';
 let mode = 'ready';
 let wallet = 0;
 const upgrades = {speed: 0, magnet: 0, turbo: 0, collar: 0};
@@ -63,8 +69,8 @@ let menuClock = 0, swapping = false;
 const atlas = createAtlas(byId('atlas'), levels, index => start(false, index), showMenu);
 function tourLabel() {
   const count = Object.keys(tour.times).length;
-  byId('progress').textContent = count === levels.length ? '20 / 20 villes · Terminé !' :
-    levels[tour.index].name + '  ·  ' + count + ' / 20 villes';
+  byId('progress').textContent = count === levels.length ? t('20 / 20 villes · Terminé !', '20 / 20 cities · Complete!') :
+    levels[tour.index].name + '  ·  ' + count + t(' / 20 villes', ' / 20 cities');
 }
 function saveTour() {
   save('tour', JSON.stringify(tour));
@@ -96,6 +102,18 @@ try {
   if (savedCompanion === 'dog' || savedCompanion === 'cat') companion = savedCompanion;
 } catch {}
 
+const pref = settings({
+  save, onSound: setSound, onMix: (score, fx) => music.volumes(score, fx),
+  sample: () => notes([523,784], .07),
+  onLanguage() {
+    if (game.stage) game.stage.name = levels[game.stage.index].name;
+    tourLabel(); dailyLabel(); updateShop(); companionLabel(); soundLabel(); expandLabel();
+    settingsLabels();
+    lastHud = '';
+    hud();
+  }
+});
+
 function save(key, value) {
   try { localStorage.setItem('miso.' + key, String(value)); } catch {}
 }
@@ -109,19 +127,24 @@ const shopPrices = {
 const upgradeCaps = {speed: 3, magnet: 3, turbo: 2, collar: 1};
 
 function updateShop() {
-  byId('walletLabel').textContent = wallet + (wallet === 1 ? ' croquette' : ' croquettes');
-  byId('shopBalance').textContent = byId('walletLabel').textContent;
+  const label = byId('walletLabel');
+  const unit = t(wallet === 1 ? ' croquette' : ' croquettes', ' kibble');
+  const balance = wallet + unit;
+  const value = wallet >= 1000000 ? wallet.toLocaleString(document.documentElement.lang, {notation:'compact',maximumFractionDigits:1}) : wallet;
+  label.textContent = value + unit;
+  label.classList.toggle('long-balance', label.textContent.length > 15);
+  label.title = byId('shopBalance').textContent = balance;
   for (const [name, cap] of Object.entries(upgradeCaps)) {
     const level = upgrades[name];
     const capped = level >= cap;
     const price = shopPrices[name](level);
     byId(name + 'Level').textContent = name === 'collar'
-      ? (capped ? 'Déjà équipé ✓' : 'Objet exclusif')
-      : 'Niveau ' + level + ' / ' + cap + (capped ? ' · MAX' : '');
-    byId(name + 'Price').textContent = capped ? 'Obtenu ✓' : price + ' ✦';
+      ? (capped ? t('Déjà équipé ✓', 'Equipped ✓') : t('Objet exclusif', 'Exclusive item'))
+      : t('Niveau ', 'Level ') + level + ' / ' + cap + (capped ? ' · MAX' : '');
+    byId(name + 'Price').textContent = capped ? t('Obtenu ✓', 'Owned ✓') : price + ' ✦';
     const button = document.querySelector('[data-upgrade="' + name + '"]');
     button.disabled = capped || wallet < price;
-    button.setAttribute('aria-label', capped ? 'Objet déjà obtenu' : 'Acheter ' + button.querySelector('.shop-copy strong').textContent + ', ' + price + ' croquettes');
+    button.setAttribute('aria-label', capped ? t('Objet déjà obtenu', 'Already owned') : t('Acheter ', 'Buy ') + button.querySelector('.shop-copy strong').textContent + ', ' + price + t(' croquettes',' kibble'));
   }
 }
 
@@ -138,10 +161,13 @@ function buyUpgrade(name) {
 }
 
 function companionLabel() {
-  petButton.setAttribute('aria-label','Caresser Miso le '+(companion==='cat'?'chat':'chien'));
+  const pet = companion === 'cat' ? t('chat','cat') : t('chien','dog');
+  petButton.setAttribute('aria-label', t('Caresser Miso le ', 'Pet Miso the ') + pet);
+  byId('hunt').title = t('Croquettes pour affronter MAUS','Kibble needed to face MAUS');
   companionButtons.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.companion === companion)));
-  canvas.setAttribute('aria-label', 'Miso le ' + (companion === 'cat' ? 'chat' : 'chien')
-    + ' court sur les toits et tire automatiquement sur les drones. Espace, clic ou toucher pour sauter. Flèche bas pour entrer dans un immeuble ou descendre, haut pour monter. Maj ou D pour regagner le toit ou accélérer. En duel, E ou le bouton IEM déclenche l’attaque spéciale.');
+  canvas.setAttribute('aria-label', t('Miso le ' + pet
+    + ' court sur les toits et tire automatiquement sur les drones. Espace, clic ou toucher pour sauter. Flèche bas pour entrer dans un immeuble ou descendre, haut pour monter. Maj ou D pour regagner le toit ou accélérer. En duel, E ou le bouton IEM déclenche l’attaque spéciale.',
+    'Miso the ' + pet + ' runs across rooftops and shoots automatically. Space, click or tap to jump. Down to enter or descend, up to climb. Shift or D to exit or dash. In a duel, press E or the EMP button to counter.'));
 }
 
 function today() {
@@ -150,12 +176,12 @@ function today() {
 }
 
 function seconds(centiseconds) {
-  return (centiseconds / 100).toFixed(2).replace('.', ',') + ' s';
+  return (centiseconds / 100).toFixed(2).replace('.', t(',','.')) + ' s';
 }
 
 function dailyLabel() {
   byId('dailyInfo').textContent = dailyRecord?.day === today()
-    ? 'Record ' + seconds(dailyRecord.time) : dailyMeters + ' m chrono';
+    ? t('Record ', 'Best ') + seconds(dailyRecord.time) : dailyMeters + t(' m chrono', ' m time trial');
 }
 
 function refreshDay() {
@@ -234,13 +260,15 @@ function playShot() {
 }
 
 function soundLabel() {
+  byId('master').checked = audible;
+  for (const id of ['musicVolume','fxVolume']) byId(id).disabled = !audible;
   const active = audible && audio?.state === 'running';
   sound.setAttribute('aria-pressed', String(active));
-  sound.setAttribute('aria-label', active ? 'Couper le son' : 'Activer le son');
+  sound.setAttribute('aria-label', active ? t('Couper le son', 'Mute sound') : t('Activer le son', 'Enable sound'));
 }
 
 function inMenu() {
-  return mode === 'ready' || mode === 'help' || mode === 'shop' || mode === 'atlas';
+  return mode === 'ready' || (mode === 'settings' && settingsFrom === 'ready') || mode === 'help' || mode === 'shop' || mode === 'atlas';
 }
 
 function sceneCover() {
@@ -290,18 +318,18 @@ function resize() {
 function duelHud(duel) {
   const hearts = byId('hearts');
   const health = byId('health');
-  hearts.setAttribute('aria-label', duel.hearts + ' sur 3 cœurs');
+  hearts.setAttribute('aria-label', duel.hearts + t(' sur 3 cœurs', ' of 3 hearts'));
   Array.from(hearts.children).forEach((heart, index) => heart.classList.toggle('empty', index >= duel.hearts));
   health.setAttribute('aria-valuemax', duel.maxHealth);
   health.setAttribute('aria-valuenow', duel.health);
-  health.setAttribute('aria-label', 'Vie de MAUS niveau ' + duel.tier);
+  health.setAttribute('aria-label', t('Vie de MAUS niveau ', 'MAUS health, level ') + duel.tier);
   health.firstElementChild.style.width = duel.health / duel.maxHealth * 100 + '%';
   health.classList.toggle('rage', duel.angry);
   byId('versus').dataset.rank = String(duel.tier);
-  byId('mausRank').textContent = game.stage ? 'Hind ' + (game.cleared + 1) + '/' + game.stage.bosses : 'MAUS N°' + duel.tier;
+  byId('mausRank').textContent = game.stage ? 'Hind ' + (game.cleared + 1) + '/' + game.stage.bosses : t('MAUS N°', 'MAUS #') + duel.tier;
   byId('bossHp').textContent = duel.health + ' / ' + duel.maxHealth;
-  const state = duel.intro ? 'Cible verrouillée' : duel.victory ? 'Zone sécurisée' :
-    duel.shielded ? 'Blindage actif' : 'Point faible exposé';
+  const state = duel.intro ? t('Cible verrouillée', 'Target locked') : duel.victory ? t('Zone sécurisée', 'Area clear') :
+    duel.shielded ? t('Blindage actif', 'Armor up') : t('Point faible exposé', 'Weak spot exposed');
   const status = byId('bossStatus');
   if (status.textContent !== state) status.textContent = state;
   byId('bossState').dataset.shield = String(duel.shielded);
@@ -311,19 +339,19 @@ function duelHud(duel) {
   byId('energy').setAttribute('aria-valuenow', Math.floor(duel.energy));
   byId('energyValue').textContent = Math.floor(duel.energy) + '%';
   byId('special').disabled = mode !== 'playing' || !duel.specialReady;
-  byId('specialLabel').textContent = duel.counterReady ? 'Contre IEM !' : duel.specialReady ? 'Décharger l’IEM' : 'IEM en charge';
+  byId('specialLabel').textContent = duel.counterReady ? t('Contre IEM !', 'EMP counter!') : duel.specialReady ? t('Décharger l’IEM', 'Fire EMP') : t('IEM en charge', 'Charging EMP');
   const tactics = byId('battleTactics');
   tactics.hidden = duel.intro || duel.victory;
   tactics.dataset.phase = duel.phase;
   tactics.dataset.attack = duel.attackKind;
-  let instruction = ['Lis les flèches', '↑ Saute au signal  ·  ↓ Reste au sol'];
+  let instruction = [t('Lis les flèches', 'Watch the arrows'), t('↑ Saute au signal  ·  ↓ Reste au sol', '↑ Jump on cue  ·  ↓ Stay low')];
   if (duel.phase === 'warning') instruction = duel.attackKind === 'shockwave'
-    ? ['Onde au sol en charge', 'Attends la flèche pleine.']
-    : ['Barrage aérien en charge', 'Atterris : le sol sera à l’abri.'];
+    ? [t('Onde au sol en charge', 'Shockwave charging'), t('Attends la flèche pleine.', 'Wait for the solid arrow.')]
+    : [t('Barrage aérien en charge', 'Air barrage incoming'), t('Atterris : le sol sera à l’abri.', 'Land now. The ground is safe.')];
   else if (duel.phase === 'attack') instruction = duel.attackKind === 'shockwave'
-    ? ['Saute maintenant !', 'Repère chaque vague au sol.']
-    : ['Reste au sol !', 'Laisse passer les lignes de projectiles.'];
-  else if (duel.phase === 'exposed') instruction = ['Point faible exposé !', 'Saute pour viser. L’IEM prolonge l’ouverture.'];
+    ? [t('Saute maintenant !', 'Jump now!'), t('Repère chaque vague au sol.', 'Watch each wave on the ground.')]
+    : [t('Reste au sol !', 'Stay low!'), t('Laisse passer les lignes de projectiles.', 'Let the shots pass overhead.')];
+  else if (duel.phase === 'exposed') instruction = [t('Point faible exposé !', 'Weak spot exposed!'), t('Saute pour viser. L’IEM prolonge l’ouverture.', 'Jump to aim. The EMP keeps the armor open.')];
   const tacticTitle = byId('tacticTitle');
   const tacticHint = byId('tacticHint');
   if (tacticTitle.textContent !== instruction[0]) tacticTitle.textContent = instruction[0];
@@ -331,11 +359,11 @@ function duelHud(duel) {
   byId('tacticFill').style.width = Math.max(0, Math.min(1, duel.phaseRemaining / duel.phaseDuration)) * 100 + '%';
   byId('duelBanner').hidden = !duel.intro && !duel.victory;
   if (duel.intro || duel.victory) {
-    byId('duelTitle').textContent = duel.victory ? 'Hind neutralisé !' : 'MAUS · Mi-24 Hind';
+    byId('duelTitle').textContent = duel.victory ? t('Hind neutralisé !', 'Hind down!') : 'MAUS · Mi-24 Hind';
     byId('duelHint').textContent = duel.victory ? (game.stage ?
-      (game.cleared + 1 === game.stage.bosses ? game.stage.name + ' · Arrivée !' : 'Reprends la course !') :
-      'Prochain combat à ' + (duel.tier + 1) * duelKibble + ' croquettes !') :
-      '↑ Saute au signal  ·  ↓ Reste au sol  ·  E Contre IEM';
+      (game.cleared + 1 === game.stage.bosses ? game.stage.name + t(' · Arrivée !', ' · Finish!') : t('Reprends la course !', 'Back to the rooftops!')) :
+      t('Prochain combat à ', 'Next duel at ') + (duel.tier + 1) * duelKibble + t(' croquettes !', ' kibble!')) :
+      t('↑ Saute au signal  ·  ↓ Reste au sol  ·  E Contre IEM', '↑ Jump on cue  ·  ↓ Stay low  ·  E EMP counter');
   }
 }
 
@@ -343,8 +371,8 @@ function parkourHud() {
   const magnet = game.time < game.magnetUntil;
   const combo = game.combo || (magnet ? game.lastCombo : 0);
   byId('flowCombo').dataset.active = String(combo >= 3 || magnet);
-  byId('comboValue').textContent = combo ? combo + (game.combo ? ' en vol' : ' enchaînées') : 'Vise les croquettes';
-  byId('comboStatus').textContent = magnet ? 'Aimant activé' : game.combo >= 3 ? 'Atterris pour le bonus' : '3 en vol = boost + aimant';
+  byId('comboValue').textContent = combo ? combo + (game.combo ? t(' en vol', ' midair') : t(' enchaînées', ' in a row')) : t('Vise les croquettes', 'Aim for the kibble');
+  byId('comboStatus').textContent = magnet ? t('Aimant activé', 'Magnet on') : game.combo >= 3 ? t('Atterris pour le bonus', 'Land for the bonus') : t('3 en vol = boost + aimant', '3 in the air = boost + magnet');
   byId('comboLevel').textContent = '×' + (magnet && !game.combo ? game.flowMultiplier : game.comboMultiplier);
   const inside = !!game.house;
   const entry = !!game.entryHouse;
@@ -359,16 +387,16 @@ function parkourHud() {
     button.setAttribute('aria-label', label);
     button.title = label;
   }
-  actionLabel(rise, inside ? 'Monter' : game.jumps === 1 ? 'Double saut' : 'Sauter');
-  actionLabel(lower, inside ? 'Descendre' : entry ? 'Entrer' : game.grounded ? 'Prendre de l’élan' : 'Plonger');
-  actionLabel(rush, inside ? 'Sortir' : game.dashReady ? 'Accélérer' : 'En recharge');
+  actionLabel(rise, inside ? t('Monter', 'Go up') : game.jumps === 1 ? t('Double saut', 'Double jump') : t('Sauter', 'Jump'));
+  actionLabel(lower, inside ? t('Descendre', 'Go down') : entry ? t('Entrer', 'Enter') : game.grounded ? t('Prendre de l’élan', 'Slide') : t('Plonger', 'Dive'));
+  actionLabel(rush, inside ? t('Sortir', 'Exit') : game.dashReady ? t('Accélérer', 'Dash') : t('En recharge', 'Recharging'));
   rush.disabled = busy || !game.dashReady;
   rush.dataset.ready = String(game.dashReady);
   byId('dashFill').style.width = game.dashCharge * 100 + '%';
   lower.disabled = busy || (inside ? !game.canDescend : !entry && (game.diving || game.sliding));
   rise.disabled = busy || (inside && (game.leavingHouse || game.houseTarget === game.house.floors));
   if (!inside) return;
-  const level = n => n === game.house.floors ? 'Toit' : ['RDC', '1er étage', '2e étage'][n];
+  const level = n => n === game.house.floors ? t('Toit', 'Roof') : [t('RDC', 'Ground'), t('1er étage', 'Floor 1'), t('2e étage', 'Floor 2')][n];
   byId('houseName').textContent = game.house.name;
   byId('houseFloor').textContent = game.houseTarget !== game.houseLevel
     ? (game.houseTarget > game.houseLevel ? '↑ ' : '↓ ') + level(game.houseTarget) : level(game.houseLevel);
@@ -410,17 +438,28 @@ function hud() {
   if (stage) {
     byId('lives').textContent = tour.lives;
     byId('stageName').textContent = stage.name;
-    byId('journey').setAttribute('aria-label', stage.name + ', ' + tour.lives + ' vies');
+    byId('journey').setAttribute('aria-label', stage.name + ', ' + tour.lives + (tour.lives === 1 ? t(' vie',' life') : t(' vies',' lives')));
   }
   byId('timer').hidden = !game.day;
-  byId('stock').textContent = game.boost ? 'Turbo !' : fuel + '/' + charge;
+  byId('stock').textContent = game.boost ? t('Turbo !', 'Turbo!') : fuel + '/' + charge;
   byId('destroyed').textContent = game.destroyed;
   meter.forEach((part, index) => {
     part.className = index < fuel ? (game.boost ? 'boost' : 'full') : '';
   });
 }
 
+function settingsLabels() {
+  byId('dialogTitle').textContent = t('Paramètres', 'Settings');
+  byId('resume').textContent = t('Terminé', 'Done');
+}
+
 function setMode(next) {
+  const previous = mode;
+  if (previous === 'help') guide.close();
+  if (next === 'settings') {
+    settingsFrom = previous;
+    document.documentElement.dataset.from = previous;
+  }
   gesture = null;
   if (mode === 'ready') quietPet();
   if (mode === 'atlas') atlas.close();
@@ -430,6 +469,9 @@ function setMode(next) {
   const running = mode === 'playing' || mode === 'dying';
   const dialog = !running && mode !== 'ready' && mode !== 'atlas';
   const shop = mode === 'shop';
+  const options = mode === 'settings';
+  byId('preferences').hidden = !options;
+  byId('pauseSettings').hidden = mode !== 'paused';
   byId('overlay').hidden = !dialog;
   byId('shop').hidden = !shop;
   document.querySelector('#overlay .window').classList.toggle('shop-window', shop);
@@ -442,24 +484,31 @@ function setMode(next) {
     if (shop || help) byId(shop ? 'shop' : 'rules').scrollTop = 0;
     byId('rules').hidden = !help;
     byId('results').hidden = !over;
-    byId('home').hidden = help || shop;
-    byId('mapBack').hidden = !game.stage || help || shop;
-    if (over && game.duel) byId('dialogTitle').textContent = 'Duel perdu';
-    else if (over) byId('dialogTitle').textContent = game.won ? 'Défi réussi !' : game.day ? 'Défi manqué' : 'Fin de course';
-    else byId('dialogTitle').textContent = shop ? 'Boutique Miso' : help ? 'Comment jouer' : 'Pause';
-    byId('resume').textContent = shop ? 'Retour au menu' : over && game.duel ? 'Revanche' : over ? 'Rejouer' : help ? 'Compris' : 'Reprendre';
+    byId('home').hidden = help || shop || options;
+    byId('mapBack').hidden = !game.stage || help || shop || options;
+    if (over && game.duel) byId('dialogTitle').textContent = t('Duel perdu', 'Duel lost');
+    else if (over) byId('dialogTitle').textContent = game.won ? t('Défi réussi !', 'Challenge complete!') : game.day ? t('Défi manqué', 'Challenge failed') : t('Fin de course', 'Run over');
+    else byId('dialogTitle').textContent = shop ? t('Boutique Miso', 'Miso Shop') : help ? t('Comment jouer', 'How to play') : 'Pause';
+    byId('resume').textContent = shop ? t('Retour au menu', 'Back to menu') : over && game.duel ? t('Revanche', 'Rematch') : over ? t('Rejouer', 'Play again') : help ? t('Compris', 'Got it') : t('Reprendre', 'Resume');
     if (game.stage && over) {
       const final = game.stage.index === levels.length - 1;
-      byId('dialogTitle').textContent = game.won ? (final ? 'Moscou libérée !' : 'Étape réussie !') :
-        !tour.lives ? 'Fin du voyage' : game.duel ? 'Duel perdu' : 'Chute !';
-      byId('resume').textContent = game.won ? (final ? 'Voir le monde' : 'Étape suivante') :
-        !tour.lives ? 'Repartir · 20 vies' : game.duel ? 'Revanche' : 'Réessayer';
+      byId('dialogTitle').textContent = game.won ? (final ? t('Moscou libérée !', 'Moscow saved!') : t('Étape réussie !', 'Stage clear!')) :
+        !tour.lives ? t('Fin du voyage', 'End of the tour') : game.duel ? t('Duel perdu', 'Duel lost') : t('Chute !', 'You fell!');
+      byId('resume').textContent = game.won ? (final ? t('Voir le monde', 'World map') : t('Étape suivante', 'Next stage')) :
+        !tour.lives ? t('Repartir · 20 vies', 'Restart · 20 lives') : game.duel ? t('Revanche', 'Rematch') : t('Réessayer', 'Try again');
       if (game.won) byId('mapBack').hidden = true;
     }
-    if (help) guide(byId('rules'), companion);
+    if (help) guide.open();
+    if (options) {
+      settingsLabels();
+      byId('preferences').scrollTop = 0;
+    }
     byId('resume').focus({preventScroll:true});
   } else {
     document.activeElement?.blur();
+    if (mode === 'ready' && ['help','shop','settings'].includes(previous)) {
+      byId(previous === 'shop' ? 'shopOpen' : previous).focus({preventScroll:true});
+    }
   }
   // Stop the previous mode before scheduling a single menu or game loop.
   if (pendingFrame !== null) cancelAnimationFrame(pendingFrame);
@@ -510,6 +559,7 @@ function pause() {
 }
 
 function resume() {
+  if (mode === 'settings') return setMode(settingsFrom);
   if (mode === 'paused') {
     audioReady();
     setMode('playing');
@@ -538,11 +588,11 @@ function finish() {
       tour.index = index + 1 < levels.length ? index + 1 : index;
       result = name;
       const all = Object.keys(tour.times).length === levels.length;
-      summary = seconds(elapsed) + ' · ' + (all ? '20 / 20 villes !' : elapsed < previous ? 'Record local !' : 'Record ' + seconds(previous));
+      summary = seconds(elapsed) + ' · ' + (all ? t('20 / 20 villes !', '20 / 20 cities!') : elapsed < previous ? t('Record local !', 'Personal best!') : t('Record ', 'Best ') + seconds(previous));
     } else {
       tour.lives = Math.max(0, tour.lives - 1);
       result = name;
-      summary = game.meters + ' / ' + meters + ' m · ' + tour.lives + (tour.lives === 1 ? ' vie' : ' vies');
+      summary = game.meters + ' / ' + meters + ' m · ' + tour.lives + (tour.lives === 1 ? t(' vie', ' life') : t(' vies', ' lives'));
     }
     saveTour();
   } else if (game.won) {
@@ -551,25 +601,25 @@ function finish() {
       dailyRecord = {day: game.day, time: elapsed, splits: game.splits};
       save('daily', JSON.stringify(dailyRecord));
       dailyLabel();
-      summary = 'Meilleur temps !';
-    } else summary = 'Record ' + seconds(dailyRecord.time);
+      summary = t('Meilleur temps !', 'Best time!');
+    } else summary = t('Record ', 'Best ') + seconds(dailyRecord.time);
   } else if (game.day) {
     if (game.meters < dailyMeters) result = game.meters + ' / ' + dailyMeters + ' m';
-    summary = game.meters < dailyMeters ? seconds(elapsed) : 'Arrivée sous le toit';
+    summary = game.meters < dailyMeters ? seconds(elapsed) : t('Arrivée sous le toit', 'Missed the rooftop');
   } else if (game.meters > record) {
     record = game.meters;
     save('record', record);
-    summary = 'Nouveau record';
+    summary = t('Nouveau record', 'New record');
   } else {
-    summary = 'Record ' + record + ' m';
+    summary = t('Record ', 'Best ') + record + ' m';
   }
   byId('total').textContent = result;
   byId('summary').textContent = summary;
-  byId('loot').textContent = game.picked + (game.picked > 1 ? ' croquettes' : ' croquette') + ' · '
-    + game.destroyed + (game.destroyed > 1 ? ' drones détruits' : ' drone détruit')
-    + (game.bestCombo >= 3 ? ' · Combo record : ' + game.bestCombo : '')
-    + (game.postcard?.taken ? ' · Carte postale +5' : '')
-    + (game.picked || game.postcard?.taken ? ' · +' + (game.picked + (game.postcard?.taken ? 5 : 0)) + ' ✦ en réserve' : '');
+  byId('loot').textContent = game.picked + t(game.picked > 1 ? ' croquettes' : ' croquette',' kibble') + ' · '
+    + game.destroyed + (game.destroyed !== 1 ? t(' drones détruits', ' drones destroyed') : t(' drone détruit', ' drone destroyed'))
+    + (game.bestCombo >= 3 ? t(' · Combo record : ', ' · Best combo: ') + game.bestCombo : '')
+    + (game.postcard?.taken ? t(' · Carte postale +5', ' · Postcard +5') : '')
+    + (game.picked || game.postcard?.taken ? ' · +' + (game.picked + (game.postcard?.taken ? 5 : 0)) + t(' ✦ en réserve', ' ✦ banked') : '');
   // Commit the result immediately, including the life lost. Only the panel
   // is delayed, so leaving mid-animation cannot cancel or double the loss.
   if (game.dead) {
@@ -642,16 +692,16 @@ function effect(name, item) {
     case 'slam':
       burst(item.position, item.height, '#ffb357', 22, true);
       burst(item.position, item.height + 2, '#fff2c8', 10);
-      signal('Impact !');
+      signal(t('Impact !', 'Impact!'));
       notes([73, 110, 220], .07, .065);
       break;
     case 'flow':
       burst(item.position, item.height + 8, '#80ffe0', 17, true);
-      signal('Combo ' + item.combo + ' · Aimant !', true);
+      signal('Combo ' + item.combo + t(' · Aimant !', ' · Magnet!'), true);
       notes([523, 784, 1047, 1568], .065, .045);
       break;
     case 'leg':
-      signal('Hind ' + game.cleared + '/' + game.stage.bosses + ' · Cap sur ' + game.legEnd / 10 + ' m', true);
+      signal('Hind ' + game.cleared + '/' + game.stage.bosses + t(' · Cap sur ', ' · Next stop: ') + game.legEnd / 10 + ' m', true);
       break;
     case 'postcard': {
       if (tour.cards.includes(game.stage.index)) break;
@@ -664,7 +714,7 @@ function effect(name, item) {
       updateShop();
       burst(item.position, item.height, '#fff0ae', 22, true);
       notes([523, 659, 784, 1175], .07);
-      signal('Carte postale · +5 croquettes' + (extra ? ' · +1 vie' : ''), true);
+      signal(t('Carte postale · +5 croquettes', 'Postcard · +5 kibble') + (extra ? t(' · +1 vie', ' · +1 life') : ''), true);
       break;
     }
     case 'kibble':
@@ -704,17 +754,17 @@ function effect(name, item) {
       notes([880, 1175], .04, .018);
       break;
     case 'charged':
-      signal('IEM prête !', true);
+      signal(t('IEM prête !', 'EMP ready!'), true);
       notes([659, 880, 1318], .1, .05);
       break;
     case 'special':
       burst(game.position, game.height + 10, '#83ffe9', 24, true);
       burst(game.position + item.column, item.height, '#efffc5', 24, true);
-      signal('Décharge IEM !', true);
+      signal(t('Décharge IEM !', 'EMP fired!'), true);
       notes([110, 220, 440, 880, 1760], .075, .07);
       break;
     case 'rage':
-      signal('MAUS passe en rage !');
+      signal(t('MAUS passe en rage !', 'MAUS is enraged!'));
       notes([98, 147, 196, 147], .13, .065);
       break;
     case 'hurt':
@@ -740,7 +790,7 @@ function effect(name, item) {
       break;
     case 'turbo':
       notes([523, 659, 784, 1047, 1319, 1568]);
-      signal('Turbo !');
+      signal(t('Turbo !', 'Turbo!'));
       break;
     case 'split': {
       const index = game.splits.length - 1;
@@ -748,7 +798,7 @@ function effect(name, item) {
       const elapsed = game.splits[index];
       const difference = elapsed - (best ?? elapsed);
       let pace = seconds(elapsed);
-      if (best) pace = difference === 0 ? 'Égalité' : (difference < 0 ? '−' : '+') + seconds(Math.abs(difference));
+      if (best) pace = difference === 0 ? t('Égalité', 'Tied') : (difference < 0 ? '−' : '+') + seconds(Math.abs(difference));
       signal(game.splits.length * 100 + ' m · ' + pace, difference < 0);
       notes([660, 784, 880], .075);
       break;
@@ -924,6 +974,15 @@ function drawCourse(time, light, center, left) {
     if (!game.house && game.position > tile.start + 8 && game.position < tile.end - 8) {
       shadow(context, center, horizon - tile.height, Math.max(3, 12 - (game.height - tile.height) * .11));
     }
+    if (pref.edges) {
+      // The two bright caps indicate the actual takeoff and landing edges.
+      const y = Math.round(horizon - tile.height);
+      for (const x of [Math.round(tile.start + left), Math.round(tile.end + left) - 11]) {
+        rect(context, '#291b42', x - 1, y - 2, 13, 6);
+        rect(context, '#ffcd44', x, y - 1, 11, 4);
+        rect(context, '#fffde3', x, y - 1, 11, 2);
+      }
+    }
     if (tile.wide) chevrons(tile.end + left, horizon - tile.height);
     if (tile.end >= game.legEnd) finishFlag(game.legEnd + left, horizon - tile.height);
   }
@@ -1022,7 +1081,8 @@ canvas.addEventListener('pointerdown', event => {
 function swipe(event) {
   if (gesture?.id !== event.pointerId) return;
   const x = event.clientX - gesture.x, y = event.clientY - gesture.y;
-  const threshold = Math.max(18, Math.min(32, screen.clientHeight * .032));
+  const distance = Math.max(18, Math.min(32, screen.clientHeight * .032));
+  const threshold = distance * (pref.swipe === 'short' ? .6 : pref.swipe === 'long' ? 1.65 : 1);
   if (Math.max(Math.abs(x), Math.abs(y)) < threshold) return;
   gesture = null;
   if (Math.abs(y) >= Math.abs(x)) parkourAction(y > 0 ? 'descend' : 'ascend');
@@ -1060,15 +1120,20 @@ byId('help').addEventListener('click', () => setMode('help'));
 byId('pause').addEventListener('click', pause);
 byId('resume').addEventListener('click', resume);
 byId('home').addEventListener('click', showMenu);
-sound.addEventListener('click', () => {
-  // A browser waiting for permission looks muted. One press should start
-  // the menu music, not turn off a preference that was already enabled.
-  audible = sound.getAttribute('aria-pressed') !== 'true';
-  if (!audible && mode === 'ready') quietPet();
-  save('sound', audible ? 'on' : 'off');
+for (const id of ['settings','pauseSettings']) {
+  byId(id).onclick = () => setMode('settings');
+}
+function setSound(on) {
+  audible = on;
+  if (!on) quietPet();
+  save('sound', on ? 'on' : 'off');
   audioReady();
   soundLabel();
   notes([523, 784]);
+}
+sound.addEventListener('click', () => {
+  // A suspended browser needs a real gesture before it can play audio.
+  setSound(sound.getAttribute('aria-pressed') !== 'true');
   sound.blur();
 });
 expand.hidden = !document.fullscreenEnabled;
@@ -1079,18 +1144,25 @@ expand.addEventListener('click', async () => {
     else await document.documentElement.requestFullscreen();
   } catch { expand.hidden = true; }
 });
-document.addEventListener('fullscreenchange', () => {
-  expand.setAttribute('aria-label', document.fullscreenElement ? 'Quitter le plein écran' : 'Plein écran');
-});
+function expandLabel() {
+  expand.setAttribute('aria-label', document.fullscreenElement ? t('Quitter le plein écran','Exit fullscreen') : t('Plein écran','Fullscreen'));
+}
+document.addEventListener('fullscreenchange', expandLabel);
+expandLabel();
 window.addEventListener('keydown', event => {
   if (event.altKey || event.ctrlKey || event.metaKey || event.repeat) return;
+  if (mode === 'settings' || mode === 'help') {
+    // Leave arrow keys, Space and Enter to the sliders and dialog controls.
+    if (event.code === 'Escape' || event.code === 'KeyP') resume();
+    return;
+  }
   if (mode === 'atlas') {
     if (event.code === 'Escape') showMenu();
     return;
   }
   if (event.code === 'Escape' || event.code === 'KeyP') {
     if (mode === 'playing') pause();
-    else if (mode === 'paused' || mode === 'help' || mode === 'shop') resume();
+    else if (mode === 'paused' || mode === 'shop') resume();
     else if (mode === 'over') showMenu();
   } else if (event.code === 'KeyE' && mode === 'playing' && game.duel) {
     event.preventDefault();
@@ -1119,6 +1191,7 @@ window.addEventListener('resize', resize);
 refreshDay();
 tourLabel();
 drawGlobe(byId('worldIcon'));
+drawMenuArt();
 portraits();
 cover();
 scheduleMenu();

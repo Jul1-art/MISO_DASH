@@ -1,7 +1,6 @@
 import { brushes } from './pixel.js';
 import { glow } from './art.js';
-import { dog, cat, kibble } from './sprites.js';
-import { hind } from './hind.js';
+import { t } from './i18n.js';
 
 const ink = '#261d42', mint = '#73ffe1';
 export function drawGlobe(canvas) {
@@ -23,74 +22,154 @@ export function drawCard(ctx, x, y, t) {
   ctx.restore();
 }
 
-const pages = [
-  [['↑ / Espace','Saute. En plein vol, recommence pour un double saut.'],
-   ['Maj / D','Accélère. Sur mobile, balaie vers la droite.'],
-   ['↓ / S','Plonge en vol, glisse hors des accès turquoise.'],
-   ['Turbo','16 croquettes pour décoller. 3 en un saut pour l’aimant.']],
-  [['↓ / S','Prends la rampe turquoise, puis descends d’un étage.'],
-   ['↑ / Espace','Remonte. Sur mobile, balaie vers le haut ou le bas.'],
-   ['Maj / D','Rejoins le toit, ou laisse Miso remonter tout seul.'],
-   ['Courrier','Une carte par ville : +5 croquettes et une vie, jusqu’à 20.']],
-  [['↑','Saute au départ de l’onde au sol.'],['Au sol','Reste sous les projectiles du Hind.'],
-   ['Cockpit','Blindage ouvert ? Saute face à MAUS. Le tir est automatique.'],
-   ['E / IEM','À 100 %, brise le blindage. Contre au dernier instant pour frapper plus fort.']]
-];
-
-// Small looping demonstrations use the same sprites as the full game.
-function lesson(ctx,page,runner,t) {
-  const {box:b,oval:o,line:l} = brushes(ctx);
-  const g=ctx.createLinearGradient(0,0,0,85);
-  g.addColorStop(0,'#494789');g.addColorStop(.61,'#e78499');g.addColorStop(1,'#ffd695');
-  b(g,0,0,274,86);o('#ffefae',page===2?93:207,32,21);
-  for(let i=0;i<25;i++) {
-    const x=i*13-12, h=39+(i*17)%26;
-    b('#754879',x,h,11,50); b('#b86284',x,h,3,30);
-    for(let y=h+4;y<85;y+=6)b((i+y)%3?'#543f70':'#ffd78b',x+5,y,4,3);
-  }
-  const slab=(x,y,w)=>{b(ink,x,y,w,36);b('#ff9a66',x,y,w,4);b('#ffdf8d',x,y,w,1)};
-  const p=t%3/3, x=30+210*p;
-  if (page===0) {
-    slab(0,68,92);slab(177,68,98);
-    const angle=u=>Math.max(0,Math.min(1,(u-60)/150))*Math.PI;
-    for(const u of [96,135,174]) if(x<u-9)kibble(ctx,u,54-35*Math.sin(angle(u)),t*4);
-    const v=Math.sin(angle(x));runner(ctx,x,68-35*v,t,v>.01?'jump':'run',1,{stride:t*17,holstered:true});
-  } else if(page===1) {
-    slab(0,37,274);b('#424569',0,44,274,42);slab(0,80,274);
-    for(let i=0;i<5;i++){b('#302751',6+i*55,48,41,25);b('#a9739a',8+i*55,50,37,21);b('#ffcd9e',8+i*55,50,37,8);b(ink,24+i*55,50,2,23);}
-    const ramp=u=>{const k=Math.max(0,Math.min(1,(u-65)/62,(208-u)/62));return Math.round(43*k*k*(3-2*k))};
-    for(let u=65;u<=208;u++) {b('#424569',u,37,1,8);b(ink,u,37+ramp(u),1,6);b(mint,u,37+ramp(u),1,2)}
-    if(x<127)drawCard(ctx,136,64,t);
-    runner(ctx,x,37+ramp(x),t,'run',1,{stride:t*17,holstered:true});
-  } else {
-    slab(0,77,274);hind(ctx,171,40,t,false,false,'exposed');
-    const v=Math.max(0,Math.sin(p*Math.PI*2));
-    runner(ctx,44,77-30*v,t,v>.01?'jump':'idle',1,{});
-    if(v>.75)l('#fff9a1',90+(t*124)%45,38,98+(t*124)%45,38,2);
-    if(p<.48){const a=130-p*344; b(ink,a,67,9,10);b('#ff7e65',a+2,69,5,8)}
-    else for(const y of [21,42])b('#ffe169',141-(p-.48)*345,y,13,4);
-  }
+// The video files are real runs replayed by tools/capture.cjs. Keep the
+// instructions outside the recording so language and device can change.
+function lessons(touch) {
+  const jump = touch ? t('Toucher','Tap') : t('↑ / Espace','↑ / Space');
+  const dash = touch ? t('Glisser →','Swipe →') : t('Maj / D','Shift / D');
+  const down = touch ? t('Glisser ↓','Swipe ↓') : '↓ / S';
+  return [
+    ['course', 'Paris', [
+      [jump, t('Saute, puis saute à nouveau en vol.', 'Jump. Do it again in midair to double jump.')],
+      [dash, t('Fonce pour franchir le vide.', 'Dash across a wide gap.')],
+      [down, t('Plonge en vol ou glisse sur le toit.', 'Dive in midair or slide on a rooftop.')],
+      ['Turbo', t('16 croquettes : turbo. 3 en vol : aimant.', 'Collect 16 to fly. Grab 3 in one jump for a magnet.')]
+    ]],
+    ['building', 'Tokyo', [
+      [down, t('Entre par la rampe turquoise. Répète pour descendre.', 'Enter at the turquoise ramp. Repeat to go down.')],
+      [touch ? t('Glisser ↑','Swipe ↑') : jump, t('Remonte d’un étage.', 'Go up one floor.')],
+      [dash, t('Rejoins directement le toit.', 'Head straight back to the roof.')],
+      [t('Courrier','Mail'), t('Une carte par ville : +5 croquettes et une vie (max. 20).', 'One postcard per city: +5 kibble and a life (max. 20).')]
+    ]],
+    ['duel', 'Shanghai', [
+      [jump, t('Saute quand l’onde au sol se déclenche.', 'Jump as the shockwave starts.')],
+      [t('Au sol','Stay low'), t('Laisse passer les tirs au-dessus de toi.', 'Let the shots pass overhead.')],
+      ['Cockpit', t('Blindage ouvert ? Saute face à MAUS. Le tir est automatique.', 'Armor open? Jump to aim at MAUS. Miso fires automatically.')],
+      [t('E / IEM','E / EMP'), t('À 100 %, brise le blindage. Contre juste avant l’impact.', 'At 100%, break the armor. Counter just before impact.')]
+    ]]
+  ];
 }
 
-let frame;
-export function guide(container, companion) {
-  cancelAnimationFrame(frame);
-  const buttons=[...container.querySelectorAll('[data-guide]')];
-  const body=container.querySelector('#lesson'), ctx=body.querySelector('canvas').getContext('2d');
-  let page=0, start, prev=0;
-  function select(i){
-    page=i; start=performance.now();
-    buttons.forEach((el,j)=>el.setAttribute('aria-pressed',String(i===j)));
-    body.querySelector('dl').innerHTML=pages[i].map(([key,line])=>
+// Seconds from the first frame of each take. Highlight the matching
+// instruction on the media clock, also when scrubbing or watching at 0.5×.
+const cues = [
+  [[.77,1.45,0],[1.87,2.45,1],[3.92,4.21,0],[4.29,5.04,0]],
+  [[.56,1.13,0],[1.25,1.85,0],[2.05,2.72,1],[3.57,4.22,1]],
+  [[1.62,2.24,0],[2.3,4,1],[4,4.7,2],[4.86,5.6,2]]
+];
+
+export function createGuide(container) {
+  const buttons = [...container.querySelectorAll('[data-guide]')];
+  const body = container.querySelector('#lesson');
+  const video = body.querySelector('video');
+  const play = body.querySelector('#playClip'), speed = body.querySelector('#clipSpeed');
+  const scrub = body.querySelector('#scrub'), error = body.querySelector('#clipError');
+  let rate = 1, page = -1, frame, active, request, url;
+  const highlight = () => {
+    if (page < 0) return;
+    const time = video.currentTime;
+    const cue = cues[page].find(([start,end]) => time >= start && time < end);
+    if (cue !== active) {
+      active = cue;
+      body.querySelectorAll('dt').forEach((el,i) => el.classList.toggle('cue',i === cue?.[2]));
+    }
+    if (video.duration) {
+      scrub.value = Math.round(1000 * time / video.duration);
+      scrub.style.setProperty('--fill', scrub.value / 10 + '%');
+    }
+  };
+  function tick() {
+    highlight();
+    if (!video.paused && page >= 0) frame = requestAnimationFrame(tick);
+  }
+  const update = () => {
+    play.dataset.paused = String(video.paused);
+    play.title = video.paused ? t('Lire la vidéo','Play video') : t('Pause vidéo','Pause video');
+    play.setAttribute('aria-label', play.title);
+    speed.textContent = rate === 1 ? '1×' : t('0,5×','0.5×');
+    speed.title = rate === 1 ? t('Ralenti','Slow motion') : t('Vitesse normale','Normal speed');
+    speed.setAttribute('aria-label',speed.title);
+  };
+  const start = () => {
+    video.defaultPlaybackRate = video.playbackRate = rate;
+    // A browser can require a direct tap. Keep the play control available.
+    video.play().catch(update);
+  };
+  play.onclick = () => video.paused ? start() : video.pause();
+  video.onclick = play.onclick;
+  video.onplay = () => { update(); cancelAnimationFrame(frame); tick(); };
+  video.onpause = () => { update(); cancelAnimationFrame(frame); };
+  video.onseeked = highlight;
+  speed.onclick = () => {
+    rate = rate === 1 ? .5 : 1;
+    video.playbackRate = rate;
+    update();
+  };
+  video.ontimeupdate = () => {
+    if (!video.duration) return;
+    scrub.setAttribute('aria-valuetext', Math.round(scrub.value / 10) + '%');
+  };
+  scrub.oninput = () => {
+    if (video.duration) video.currentTime = video.duration * scrub.value / 1000;
+  };
+  function release() {
+    request?.abort();
+    cancelAnimationFrame(frame);
+    video.onerror = null;
+    video.pause();
+    video.removeAttribute('src');
+    video.load();
+    if (url) URL.revokeObjectURL(url);
+    url = null;
+  }
+  // Fetch just the selected short take. A blob is seekable even on static
+  // servers with no byte ranges. Never let a late response replace a new tab.
+  async function load(name, formats) {
+    release();
+    play.disabled = scrub.disabled = true;
+    const ext = formats.shift();
+    if (!ext) { error.hidden = false; return; }
+    request = new AbortController();
+    const {signal} = request;
+    try {
+      const res = await fetch(new URL(name + '.' + ext, import.meta.url), {signal});
+      if (!res.ok) throw Error('Clip unavailable');
+      const bytes = await res.arrayBuffer();
+      if (signal.aborted) return;
+      url = URL.createObjectURL(new Blob([bytes], {type:'video/' + ext}));
+      video.onerror = () => { if (!signal.aborted) load(name, formats); };
+      video.muted = true;
+      video.src = url;
+      play.disabled = scrub.disabled = false;
+      start();
+    } catch {
+      if (!signal.aborted) load(name, formats);
+    }
+  }
+  function select(i) {
+    const [name, city, rows] = lessons(matchMedia('(pointer:coarse)').matches)[i];
+    page = i;
+    active = null;
+    buttons.forEach((el,j) => el.setAttribute('aria-pressed', String(i === j)));
+    body.querySelector('dl').innerHTML = rows.map(([key,line]) =>
       '<dt><kbd>'+key+'</kbd></dt><dd>'+line+'</dd>').join('');
-    body.scrollTop=0;
-    lesson(ctx,page,companion==='cat'?cat:dog,0);
+    body.scrollTop = 0;
+    body.querySelector('#clipLocation').textContent = city;
+    video.setAttribute('aria-label', city + ' · ' + buttons[i].textContent);
+    error.hidden = true;
+    scrub.value = 0;
+    scrub.style.setProperty('--fill', '0%');
+    // Relative to this versioned module, including on the private deployment.
+    const webm = !!video.canPlayType('video/webm; codecs="vp9"');
+    load(name, webm ? ['webm','mp4'] : ['mp4','webm']);
+    update();
   }
-  function tick(now){
-    if(container.hidden) return;
-    if(now-prev>33){lesson(ctx,page,companion==='cat'?cat:dog,(now-start)/1000);prev=now;}
-    frame=requestAnimationFrame(tick);
-  }
-  buttons.forEach((el,i)=>el.onclick=()=>select(i));
-  select(0);frame=requestAnimationFrame(tick);
+  buttons.forEach((el,i) => el.onclick = () => select(i));
+  return {
+    open() { rate = 1; select(0); },
+    close() {
+      page = -1;
+      release();
+    }
+  };
 }

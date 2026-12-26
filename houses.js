@@ -1,17 +1,19 @@
 import { glow, layer, rect } from './art.js';
+import { t } from './i18n.js';
 
 // Levels are counted up from the bottom room. The roof is level “floors”.
 export const floorStep = 46;
 const palettes = [
   { name: 'Sakura', brick: '#884662', stone: '#c46a73', wall: '#86455f', panel: '#a55664', fabric: '#35b4ac', trim: '#86ecce' },
-  { name: 'Azur', brick: '#414475', stone: '#7072a0', wall: '#35466f', panel: '#526994', fabric: '#ea7064', trim: '#ffb487' },
-  { name: 'Ambre', brick: '#754156', stone: '#b96960', wall: '#745377', panel: '#996084', fabric: '#df9658', trim: '#ffe2a0' },
-  { name: 'Lilas', brick: '#38516c', stone: '#608593', wall: '#345b6b', panel: '#467584', fabric: '#b183e5', trim: '#ffdeed' }
+  { name: 'Azur', en: 'Azure', brick: '#414475', stone: '#7072a0', wall: '#35466f', panel: '#526994', fabric: '#ea7064', trim: '#ffb487' },
+  { name: 'Ambre', en: 'Amber', brick: '#754156', stone: '#b96960', wall: '#745377', panel: '#996084', fabric: '#df9658', trim: '#ffe2a0' },
+  { name: 'Lilas', en: 'Lilac', brick: '#38516c', stone: '#608593', wall: '#345b6b', panel: '#467584', fabric: '#b183e5', trim: '#ffdeed' }
 ];
 
 export function createHouse(start, end, height, floors, index, seed) {
   const style = (seed + index) % palettes.length;
-  return {start, end, height, floors, style, name: palettes[style].name, open: 0, ramps: []};
+  const {name, en = name} = palettes[style];
+  return {start, end, height, floors, style, get name() { return t(name, en); }, open: 0, ramps: []};
 }
 
 const ink = '#211931';

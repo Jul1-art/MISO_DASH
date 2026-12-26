@@ -16,6 +16,7 @@
   <link rel="stylesheet" href="game.css">
   <link rel="stylesheet" href="hud.css">
   <link rel="stylesheet" href="dialogs.css">
+  <link rel="stylesheet" href="settings.css">
 </head>
 <body>
   <main id="screen" aria-label="Miso Dash">
@@ -25,18 +26,18 @@
       <div class="stats" id="stats">
         <div id="record" class="plate best">
           <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="#f68e31" d="M1 2h14v5h-2v2h-3v1H9v2h3v2h1v1H3v-1h1v-2h3v-2H6V9H3V7H1z"/><path fill="#ffe673" d="M4 1h8v1h3v5h-2v1h-2V7h2V4h-1v2h-1v2h-1v1H6V8H5V6H4V4H3v3h2v1H3V7H1V2h3zm3 8h2v3H7zm-2 3h6v1H5z"/><path fill="#fffacc" d="M5 2h5v1H6v3H5z"/></svg>
-          <span>Record</span><strong id="best">0 m</strong>
+          <span data-en="Best">Record</span><strong id="best">0 m</strong>
         </div>
-        <div id="timer" class="plate best" role="timer" aria-label="Temps de course" hidden>
+        <div id="timer" class="plate best" role="timer" aria-label="Temps de course" data-en-label="Run time" hidden>
           <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="#ffdb57" d="M6 0h4v2H9v1h2v1h1V3h2v2h-1v1h1v7h-2v2h-2v1H5v-1H3v-2H1V6h2V4h2V3h2V2H6z"/><path fill="#23365c" d="M5 5h5v1h2v7h-2v1H5v-1H3V7h1V6h1z"/><path d="M7 6h2v4h2v1H7z"/></svg>
           <span id="elapsed"></span>
         </div>
         <div id="journey" hidden><svg viewBox="0 0 13 11" aria-hidden="true"><path fill="#eb5571" d="M1 1h1V0h3v1h1v1h1V1h1V0h3v1h1v1h1v3h-1v1h-1v1h-1v1H9v1H8v1H7v1H6v-1H5V9H4V8H3V7H2V6H1V5H0V2h1z"/><path fill="#ffccac" d="M2 2h2v1H3v1H2z"/></svg><span id="lives"></span><strong id="stageName"></strong></div>
         <div id="fuel" class="in-run">
-          <canvas id="kibbleIcon" width="18" height="14" aria-label="Croquettes ramassées"></canvas>
+          <canvas id="kibbleIcon" width="18" height="14" aria-label="Croquettes ramassées" data-en-label="Kibble collected"></canvas>
           <span id="count"><span id="caught">0</span><span id="hunt" title="Croquettes pour affronter MAUS"></span></span>
-          <canvas id="droneIcon" width="23" height="15" aria-label="Drones détruits"></canvas><span id="destroyed">0</span>
-          <div id="meter" aria-label="Jauge de turbo"></div><span id="stock"></span>
+          <canvas id="droneIcon" width="23" height="15" aria-label="Drones détruits" data-en-label="Drones destroyed"></canvas><span id="destroyed">0</span>
+          <div id="meter" aria-label="Jauge de turbo" data-en-label="Turbo gauge"></div><span id="stock"></span>
         </div>
       </div>
       <div id="distance" class="in-run"><span id="meters">0 m</span><span id="goal" hidden></span></div>
@@ -53,34 +54,37 @@
         <button id="expand" class="plate square" aria-label="Plein écran">
           <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 2h6v2H4v4H2zm10 0h6v6h-2V4h-4zM2 12h2v4h4v2H2zm14 0h2v6h-6v-2h4z"/></svg>
         </button>
-        <button id="help" class="plate square" aria-label="Comment jouer">?</button>
-        <button id="pause" class="plate square in-run" aria-label="Mettre en pause"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 3h4v14H4zm8 0h4v14h-4z"/></svg></button>
+        <button id="settings" class="plate square" aria-label="Paramètres" data-en-label="Settings" aria-haspopup="dialog">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path fill-rule="evenodd" d="M8 1h4v3h2V3h3v3h-1v2h3v4h-3v2h1v3h-3v-1h-2v3H8v-3H6v1H3v-3h1v-2H1V8h3V6H3V3h3v1h2zM8 6h4v1h1v1h1v4h-1v1h-1v1H8v-1H7v-1H6V8h1V7h1z"/></svg>
+        </button>
+        <button id="help" class="plate square" aria-label="Comment jouer" data-en-label="How to play">?</button>
+        <button id="pause" class="plate square in-run" aria-label="Mettre en pause" data-en-label="Pause game"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 3h4v14H4zm8 0h4v14h-4z"/></svg></button>
       </div>
     </header>
     <div id="menu">
-      <h1><canvas id="logo" aria-hidden="true"></canvas><span class="sr">Miso Dash, course sur les toits</span></h1>
+      <h1><canvas id="logo" aria-hidden="true"></canvas><span class="sr" data-en="Miso Dash, rooftop runner">Miso Dash, course sur les toits</span></h1>
       <div class="choices">
         <button id="world">
           <canvas id="worldIcon" width="24" height="24" aria-hidden="true"></canvas>
-          <span>Tour du monde<small id="progress"></small></span>
+          <span data-en="World Tour">Tour du monde<small id="progress"></small></span>
         </button>
         <button id="start" class="minor">
-          <svg viewBox="0 0 14 16" aria-hidden="true"><path d="M1 0h2v1h2v2h3v2h3v2h2v2h-2v2H8v2H5v2H3v1H1z"/></svg>
-          <span>Libre<small>Sans fin</small></span>
+          <span class="mode-art" aria-hidden="true"><canvas width="72" height="30"></canvas><canvas width="36" height="30"></canvas></span>
+          <span data-en="Free run">Libre<small data-en="Endless">Sans fin</small></span>
         </button>
         <button id="daily" class="minor">
-          <svg viewBox="0 0 17 18" aria-hidden="true"><path fill="#ffc659" d="M0 1h1V0h1v1h1v2H2v14H0z"/><path fill="#fff8db" d="M2 2h8v1h6v9h-6v-1H2z"/><path fill="#292442" d="M2 2h3v3H2zm6 0h2v3H8zM5 5h3v3H5zM2 8h3v3H2zm6 0h2v3H8zm2-2h3v3h-3zm3-3h3v3h-3zm0 6h3v3h-3z"/></svg>
-          <span>Défi<small id="dailyInfo"></small></span>
+          <span class="mode-art" aria-hidden="true"><canvas width="72" height="30"></canvas><canvas width="36" height="30"></canvas></span>
+          <span data-en="Challenge">Défi<small id="dailyInfo"></small></span>
         </button>
         <button id="shopOpen" class="minor">
-          <svg viewBox="0 0 20 20" aria-hidden="true"><path fill="#e39046" d="M3 8h14v10H3z"/><path fill="#ffdb85" d="M4 10h12v7H4z"/><path fill="#703748" d="M6 12h4v5H6zm6 0h3v3h-3z"/><path fill="#fff5d2" d="M3 3h14v2h1v2h1v3h-2v1h-3v-1h-2v1H8v-1H6v1H3v-1H1V7h1V5h1z"/><path fill="#ff7464" d="M3 3h3v6H5v2H2V9H1V7h1V5h1zm6 0h3v7H8V6h1zm6 0h2v2h1v2h1v3h-1v1h-3z"/></svg>
-          <span>Boutique<small id="walletLabel">0 croquette</small></span>
+          <span class="mode-art" aria-hidden="true"><canvas width="72" height="30"></canvas><canvas width="36" height="30"></canvas></span>
+          <span data-en="Shop">Boutique<small id="walletLabel">0 croquette</small></span>
         </button>
       </div>
       <button id="pet" aria-label="Caresser Miso le chien"></button>
-      <div id="companions" role="group" aria-label="Choisis ton compagnon">
-        <button data-companion="dog" aria-pressed="true"><canvas id="dogPreview" aria-hidden="true"></canvas>Chien</button>
-        <button data-companion="cat" aria-pressed="false"><canvas id="catPreview" aria-hidden="true"></canvas>Chat</button>
+      <div id="companions" role="group" aria-label="Choisis ton compagnon" data-en-label="Choose your companion">
+        <button data-companion="dog" data-en="Dog" aria-pressed="true"><canvas id="dogPreview" aria-hidden="true"></canvas>Chien</button>
+        <button data-companion="cat" data-en="Cat" aria-pressed="false"><canvas id="catPreview" aria-hidden="true"></canvas>Chat</button>
       </div>
     </div>
     <div id="signal" role="status"></div>
@@ -92,34 +96,34 @@
         <div role="status"><span id="houseName"></span><strong id="houseFloor"></strong></div>
       </div>
     </div>
-    <div id="parkourControls" role="group" aria-label="Déplacements" hidden>
+    <div id="parkourControls" role="group" aria-label="Déplacements" data-en-label="Movement" hidden>
       <button id="dash" class="parkour-action" aria-keyshortcuts="Shift D">
         <svg viewBox="0 0 24 20" aria-hidden="true">
           <path class="outside" d="M1 5h5v2H1zm-1 4h9v2H0zm2 4h4v2H2zM6 2h5v2h2v2h2v2h2v4h-2v2h-2v2h-2v2H6v-2h2v-2h2v-2h2V8h-2V6H8V4H6zm8 0h4v2h2v2h2v2h2v4h-2v2h-2v2h-2v2h-4v-2h2v-2h2v-2h2V8h-2V6h-2V4h-2z"/>
           <path class="inside" d="M2 0h12v5h-3V3H5v14h6v-2h3v5H2zm14 3h2v2h2v2h2v2h2v2h-2v2h-2v2h-2v2h-2v-4h2v-2H8V9h10V7h-2z"/>
         </svg>
-        <kbd>Maj</kbd><span class="inside">Sortir</span><i id="dashFill" aria-hidden="true"></i>
+        <kbd data-en="Shift">Maj</kbd><span class="inside" data-en="Exit">Sortir</span><i id="dashFill" aria-hidden="true"></i>
       </button>
       <button id="descend" class="parkour-action" aria-keyshortcuts="ArrowDown S">
         <svg viewBox="0 0 24 20" aria-hidden="true"><path d="M10 0h4v7h3V5h4v4h-2v2h-2v2h-2v2H9v-2H7v-2H5V9H3V5h4v2h3zM3 17h18v3H3z"/></svg>
-        <kbd>↓</kbd><span class="inside">Descendre</span><span class="entry">Entrer</span>
+        <kbd>↓</kbd><span class="inside" data-en="Go down">Descendre</span><span class="entry" data-en="Enter">Entrer</span>
       </button>
       <button id="ascend" class="parkour-action" aria-keyshortcuts="ArrowUp Space">
         <svg viewBox="0 0 24 20" aria-hidden="true"><path d="M10 0h4v2h2v2h2v2h2v2h2v3h-4V9h-2V7h-2v9h-4V7H8v2H6v2H2V8h2V6h2V4h2V2h2zm0 18h4v2h-4z"/></svg>
-        <kbd>↑</kbd><span class="inside">Monter</span>
+        <kbd>↑</kbd><span class="inside" data-en="Go up">Monter</span>
       </button>
     </div>
     <div id="battleTactics" data-phase="guard" hidden>
-      <span class="battle-eyebrow">Lecture tactique</span>
+      <span class="battle-eyebrow" data-en="Tactics">Lecture tactique</span>
       <strong id="tacticTitle" role="status">Blindage actif</strong>
       <span id="tacticHint">Tes tirs chargent l’IEM.</span>
       <span id="tacticTimer" aria-hidden="true"><i id="tacticFill"></i></span>
     </div>
     <div id="battleControls" data-ready="false" hidden>
-      <div class="energy-info"><span>Décharge IEM</span><span id="energyValue">0%</span></div>
-      <div id="energy" role="meter" aria-label="Énergie de l’attaque IEM" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="energyFill"></i></div>
+      <div class="energy-info"><span data-en="EMP pulse">Décharge IEM</span><span id="energyValue">0%</span></div>
+      <div id="energy" role="meter" aria-label="Énergie de l’attaque IEM" data-en-label="EMP energy" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="energyFill"></i></div>
       <button id="special" aria-keyshortcuts="E" disabled><kbd>E</kbd><span id="specialLabel">IEM en charge</span><span class="special-bolt" aria-hidden="true">↯</span></button>
-      <small>Tirs et esquives rechargent l’énergie</small>
+      <small data-en="Shoot and dodge to recharge">Tirs et esquives rechargent l’énergie</small>
     </div>
     <div id="duelBanner" role="status" hidden>
       <div id="duelTitle"></div>
@@ -149,7 +153,7 @@
                 <path fill="#fbc553" d="M6 10h4V9h2v2h-2v1H8v-1H6z"/>
                 <path fill="#fffcdb" d="M4 16h6v1h7v-1h6v2H4zm10-5h2v2h-2zm-2-2h2v2h-2zm6 5h3v1h-3z"/>
               </svg>
-              <span class="shop-copy"><strong>Baskets turbo</strong><small id="speedInfo">Accélère dès le départ.</small><small class="shop-level" id="speedLevel"></small></span>
+              <span class="shop-copy"><strong data-en="Turbo trainers">Baskets turbo</strong><small id="speedInfo" data-en="Run faster from the start.">Accélère dès le départ.</small><small class="shop-level" id="speedLevel"></small></span>
               <span class="shop-price" id="speedPrice"></span>
             </button>
             <button class="shop-item" data-upgrade="magnet" aria-describedby="magnetInfo magnetLevel">
@@ -161,7 +165,7 @@
                 <path fill="#fffef4" d="M4 5h2v3H4zm12 0h2v3h-2z"/>
                 <path fill="#ffac25" d="M12 0h3v2h-2v2h1v2h-2v2h-2V5h1V3h-1V2h2z"/>
               </svg>
-              <span class="shop-copy"><strong>Aimant à croquettes</strong><small id="magnetInfo">Étend la portée de l’aimant.</small><small class="shop-level" id="magnetLevel"></small></span>
+              <span class="shop-copy"><strong data-en="Kibble magnet">Aimant à croquettes</strong><small id="magnetInfo" data-en="Extend the magnet’s reach.">Étend la portée de l’aimant.</small><small class="shop-level" id="magnetLevel"></small></span>
               <span class="shop-price" id="magnetPrice"></span>
             </button>
             <button class="shop-item" data-upgrade="turbo" aria-describedby="turboInfo turboLevel">
@@ -174,7 +178,7 @@
                 <path fill="#ffcf34" d="M16 3h3v1h-1v2h-2v3h-1v2h5v1h-2v2h-2v2h-2v2h-2v1h-1v-2h1v-3h1v-2H9v-1h2V9h2V7h1V5h2z"/>
                 <path fill="#fff8bf" d="M16 3h2v1h-2v2h-2V5h2zm-3 4h2v2h-2z"/>
               </svg>
-              <span class="shop-copy"><strong>Turbo arc-en-ciel</strong><small id="turboInfo">Plus vite, plus longtemps.</small><small class="shop-level" id="turboLevel"></small></span>
+              <span class="shop-copy"><strong data-en="Rainbow turbo">Turbo arc-en-ciel</strong><small id="turboInfo" data-en="Faster for longer.">Plus vite, plus longtemps.</small><small class="shop-level" id="turboLevel"></small></span>
               <span class="shop-price" id="turboPrice"></span>
             </button>
             <button class="shop-item" data-upgrade="collar" aria-describedby="collarInfo collarLevel">
@@ -187,27 +191,75 @@
                 <path fill="#fffbe2" d="M11 14h2v2h1v1h-1v1h-2v-1h-1v-1h1z"/>
                 <path fill="#ffad1d" d="M15 0h2v2h2v1h-2v2h-2V3h-2V2h2zM3 16h1v2h2v1H4v2H3v-2H1v-1h2z"/>
               </svg>
-              <span class="shop-copy"><strong>Médaillon stellaire</strong><small id="collarInfo">Le collier de Miso s’illumine.</small><small class="shop-level" id="collarLevel"></small></span>
+              <span class="shop-copy"><strong data-en="Star pendant">Médaillon stellaire</strong><small id="collarInfo" data-en="Make Miso’s collar glow.">Le collier de Miso s’illumine.</small><small class="shop-level" id="collarLevel"></small></span>
               <span class="shop-price" id="collarPrice"></span>
             </button>
           </div>
-          <p class="shop-foot">Tes achats restent sauvegardés.</p>
+          <p class="shop-foot" data-en="Your purchases are saved.">Tes achats restent sauvegardés.</p>
         </div>
         <div id="rules" hidden>
-          <nav aria-label="Guide de jeu">
-            <button type="button" data-guide="0">Course</button>
-            <button type="button" data-guide="1">Immeubles</button>
-            <button type="button" data-guide="2">Duel</button>
+          <nav aria-label="Guide de jeu" data-en-label="Game guide">
+            <button type="button" data-guide="0" data-en="Running">Course</button>
+            <button type="button" data-guide="1" data-en="Buildings">Immeubles</button>
+            <button type="button" data-guide="2" data-en="Duel">Duel</button>
           </nav>
           <div id="lesson" tabindex="0">
-            <canvas width="274" height="86" aria-hidden="true"></canvas>
+            <div class="replay">
+              <video id="demo" muted loop playsinline preload="none" disablepictureinpicture></video>
+              <div class="replay-tools">
+                <button id="playClip" type="button"><svg aria-hidden="true" viewBox="0 0 12 12"><path class="stop" d="M2 1h3v10H2zm5 0h3v10H7z"/><path class="play" d="M2 1h2v1h2v1h2v1h2v1h2v2h-2v1H8v1H6v1H4v1H2z"/></svg></button>
+                <span id="clipLocation"></span>
+                <input id="scrub" type="range" min="0" max="1000" step="1" value="0" aria-label="Position dans la vidéo" data-en-label="Video position">
+                <button id="clipSpeed" type="button">1×</button>
+              </div>
+              <span id="clipError" role="status" hidden data-en="Video unavailable">Vidéo indisponible</span>
+            </div>
             <dl></dl>
+          </div>
+        </div>
+        <button id="pauseSettings" hidden data-en="Settings">Paramètres</button>
+        <div id="preferences" hidden>
+          <div class="option">
+            <label id="langLabel" data-en="Language">Langue</label>
+            <div class="pair" role="group" aria-labelledby="langLabel">
+              <button data-lang="fr" lang="fr">Français</button><button data-lang="en" lang="en">English</button>
+            </div>
+          </div>
+          <div class="mixer">
+            <label class="option" for="master">
+              <span data-en="Game audio">Son du jeu</span><input type="checkbox" role="switch" id="master">
+            </label>
+            <div class="channel">
+              <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3h4V2h5v10h-1v1h-3v-1H9v-2h1V9h2V5H9v1H7v7H6v1H3v-1H2v-2h1v-1h2z"/></svg>
+              <label for="musicVolume" data-en="Music">Musique</label>
+              <input type="range" id="musicVolume" min="0" max="100" step="5"><output for="musicVolume"></output>
+            </div>
+            <div class="channel">
+              <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1 7h2v3H1zm3-3h2v9H4zm3-2h2v13H7zm3 4h2v5h-2zm3-1h2v7h-2z"/></svg>
+              <label for="fxVolume" data-en="Effects">Effets</label>
+              <input type="range" id="fxVolume" min="0" max="100" step="5"><output for="fxVolume"></output>
+            </div>
+          </div>
+          <label class="option" for="edges">
+            <span data-en="Highlight roof edges">Bords des toits éclairés</span><input type="checkbox" role="switch" id="edges">
+          </label>
+          <div class="option">
+            <label id="handLabel" data-en="Controls">Commandes</label>
+            <div class="pair" role="group" aria-labelledby="handLabel">
+              <button data-hand="left" data-en="Left">À gauche</button><button data-hand="right" data-en="Right">À droite</button>
+            </div>
+          </div>
+          <div class="option">
+            <label id="swipeLabel" data-en="Swipe length">Balayage tactile</label>
+            <div class="pair" role="group" aria-labelledby="swipeLabel">
+              <button data-swipe="short" data-en="Short">Court</button><button data-swipe="normal">Normal</button><button data-swipe="long">Long</button>
+            </div>
           </div>
         </div>
         <div class="dialog-actions">
           <button id="resume" class="primary">Rejouer</button>
-          <button id="mapBack" hidden>Carte</button>
-          <button id="home" class="text-button">Menu principal</button>
+          <button id="mapBack" hidden data-en="Map">Carte</button>
+          <button id="home" class="text-button" data-en="Main menu">Menu principal</button>
         </div>
       </section>
     </div>
