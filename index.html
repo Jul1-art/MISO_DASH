@@ -134,15 +134,16 @@
       <div id="duelHint"></div>
     </div>
     <section id="story" aria-label="Le festin de Miso" data-en-label="Miso’s feast" hidden>
-      <canvas id="storyPicture" aria-hidden="true"></canvas>
+      <video id="storyPicture" playsinline preload="none" disablepictureinpicture aria-describedby="storyLine"></video>
+      <span class="reelLoading" role="status" data-en="Miso’s feast">Le festin de Miso</span>
       <div class="reelTools">
         <button id="storyPause"><svg viewBox="0 0 16 16" aria-hidden="true"><path class="freeze" d="M2 2h4v12H2zm8 0h4v12h-4z"/><path class="roll" d="M3 1h2v1h2v1h2v1h2v2h2v1h2v2h-2v1h-2v2H9v1H7v1H5v1H3z"/></svg></button>
         <button id="storySkip"><span data-en="Skip">Passer</span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 2h2v1h2v1h2v2h2v1h2v2h-2v1H8v2H6v1H4v1H2zm11 0h2v12h-2z"/></svg></button>
       </div>
       <div class="caption" aria-live="polite" aria-atomic="true">
         <strong id="speaker"></strong><span id="storyLine"></span>
-        <div class="reelTrack"><i></i></div>
       </div>
+      <div class="reelTrack" aria-hidden="true"><i></i></div>
     </section>
     <section id="atlas" hidden></section>
     <div id="overlay" hidden>

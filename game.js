@@ -25,11 +25,7 @@ import { createStory } from './story.js';
 import { settings } from './settings.js';
 
 let seenStory = false;
-const story = createStory({
-  pauseSound:paused => music.scene(paused ? 'paused' : 'story',game),
-  chime:notes,
-  voice(){ if(audible && audio && music.fx) call=petVoice(audio,music.fx,companion,calls[companion]++); }
-});
+const story = createStory();
 const tour = loadTour();
 const music = new Soundtrack();
 const byId = id => document.getElementById(id);
@@ -90,7 +86,7 @@ function openAtlas() {
 }
 
 try {
-  seenStory = localStorage.getItem('miso.story') === 'seen';
+  seenStory = localStorage.getItem('miso.anime') === 'seen';
   record = Number(localStorage.getItem('miso.record')) || 0;
   audible = localStorage.getItem('miso.sound') !== 'off';
   dailyRecord = JSON.parse(localStorage.getItem('miso.daily'));
@@ -549,10 +545,11 @@ function showMenu() {
 function watchStory(onEnd = showMenu) {
   audioReady();
   setMode('story');
-  story.open(companion === 'cat', () => {
-    quietPet();
+  // The film has one premixed soundtrack. Honour the master switch and the
+  // music slider, and remember a deliberate skip just like a full viewing.
+  story.open(companion === 'cat', audible ? music.musicLevel : 0, viewed => {
     seenStory = true;
-    save('story','seen');
+    if (viewed) save('anime','seen');
     onEnd();
   });
 }

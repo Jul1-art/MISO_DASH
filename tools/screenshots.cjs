@@ -22,6 +22,15 @@ async function capture(browser) {
       errors.push(name);
       return route.abort();
     }
+    // Chromium seeks to a keyframe via byte ranges, even with a local file.
+    const range = /^bytes=([0-9]+)-([0-9]*)$/.exec(route.request().headers().range || '');
+    if (range && contentType.startsWith('video/')) {
+      const data = await fs.readFile(path.join(root, name));
+      const first = Number(range[1]), last = range[2] ? Number(range[2]) : data.length - 1;
+      return route.fulfill({status:206, contentType, body:data.subarray(first,last+1), headers:{
+        'accept-ranges':'bytes', 'content-range':'bytes '+first+'-'+last+'/'+data.length
+      }});
+    }
     return route.fulfill({path:path.join(root, name), contentType});
   });
   const start = new Date('2026-01-01T12:00:00Z');
@@ -150,7 +159,17 @@ async function capture(browser) {
   await shot('guide', 'help');
   await click('#resume');
   await click('#replayStory');
-  await advance(1440);
+  // The prologue runs on the media clock. Choose the picnic after the bowl lands.
+  await page.evaluate(async () => {
+    const film = document.querySelector('#storyPicture');
+    if (film.readyState < 2) await new Promise(resolve => film.addEventListener('loadeddata', resolve, {once:true}));
+    film.pause();
+    const ready = new Promise(resolve => film.addEventListener('seeked', resolve, {once:true}));
+    film.currentTime = 5.56;
+    await ready;
+  });
+  await advance(96);
+  assert.equal(await page.getAttribute('#story','data-shot'), '1');
   await shot('festin', 'story');
   assert.deepEqual(errors, []);
   return gallery;

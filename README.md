@@ -8,11 +8,11 @@
 
 C’est la fête des lanternes à Tokyo. Miso a préparé un dîner pour ses amis… mais MAUS vient d’envoyer deux drones voler le bol ! Pour sauver la fête, poursuis les drones sur les toits et défie MAUS à bord de son hélicoptère.
 
-![Miso, le lapin et le poussin réunis devant le festin en 3D pixel art](docs/screenshots/festin.png)
+![Miso, le lapin et le poussin réunis devant le festin, au coucher du soleil à Tokyo](docs/screenshots/festin.png)
 
-[Regarder la version vidéo en français (MP4)](intro.mp4)
+[Regarder la film en français (MP4, 1080p)](intro.mp4)
 
-La cinématique en **3D pixel art** s’adapte au compagnon et à la langue choisis. Elle démarre au lancement de ta première course. La **pellicule** en haut de l’accueil permet de la revoir. Appuie sur **Espace** pour mettre en pause ou sur **Échap** pour passer. Le chrono attend la fin du film.
+Ce **court métrage animé de 22,5 secondes** existe en deux versions : Miso chien ou Miso chat. Dans le jeu, les répliques suivent la langue choisie, français ou anglais. Le film démarre avant ta première course. La **pellicule** en haut de l’accueil permet de la revoir. Appuie sur **Espace** pour mettre en pause ou sur **Échap** pour passer. Le chrono attend la fin du film.
 
 ## Première course
 
@@ -87,10 +87,27 @@ Pour actualiser les démonstrations de l’aide, installe également FFmpeg avec
 
 </details>
 
+<details>
+<summary><strong>Recréer le film et sa bande-son</strong></summary>
+
+Le [montage](tools/anime/movie.py) pilote les personnages, la caméra et les décors. La [partition](tools/anime/sound/lanterns.py) suit les mêmes six séquences de 3,75 secondes. Pour refaire un rendu, il faut Python 3, NumPy, Pillow, SciPy, SoundFile, ModernGL avec EGL, FFmpeg (libass, x264, VP9 et Opus), DejaVu Sans et environ 6 Go de stockage temporaire.
+
+    cd tools/anime
+    python3 panorama.py
+    python3 sound/lanterns.py
+    python3 movie.py
+    python3 encode.py dog
+    python3 encode.py cat
+    python3 encode.py intro
+
+Le dossier local « rushes » sert de cache : après un changement de dessin, déplace ce dossier avant de relancer le rendu. Les commandes d’encodage remplacent les vidéos à la racine du jeu.
+
+</details>
+
 ## Crédits
 
 - Code du jeu : [licence Apache 2.0](LICENSE).
 - Police **Jersey 10** : The Soft Type Project Authors, [SIL Open Font License 1.1](OFL.txt).
-- Musique : *Correspondances*, [partition et synthèse Web Audio](music.js).
+- Musique du jeu : *Correspondances*, [partition et synthèse Web Audio](music.js).
 - Miaulement : [Cat Meow 3.wav](https://freesound.org/people/Sadiquecat/sounds/814891/) de Sadiquecat, [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Extrait raccourci, filtré et ajusté en volume pour le jeu.
 - Aboiements : [Jack Russell barks.wav](https://freesound.org/people/cribbler/sounds/396307/) de cribbler, [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Deux extraits filtrés et ajustés en volume, joués seuls ou en duo.
