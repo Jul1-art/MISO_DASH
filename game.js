@@ -21,8 +21,15 @@ import { Soundtrack } from './music.js';
 import { drawMenuArt } from './menuArt.js';
 
 import { t } from './i18n.js';
+import { createStory } from './story.js';
 import { settings } from './settings.js';
 
+let seenStory = false;
+const story = createStory({
+  pauseSound:paused => music.scene(paused ? 'paused' : 'story',game),
+  chime:notes,
+  voice(){ if(audible && audio && music.fx) call=petVoice(audio,music.fx,companion,calls[companion]++); }
+});
 const tour = loadTour();
 const music = new Soundtrack();
 const byId = id => document.getElementById(id);
@@ -53,6 +60,7 @@ let shotSound;
 let horizon;
 let anchor;
 let background, outside;
+let freeCity = null;
 let particles = [];
 let clock = 0;
 let signalRemaining = 0;
@@ -82,6 +90,7 @@ function openAtlas() {
 }
 
 try {
+  seenStory = localStorage.getItem('miso.story') === 'seen';
   record = Number(localStorage.getItem('miso.record')) || 0;
   audible = localStorage.getItem('miso.sound') !== 'off';
   dailyRecord = JSON.parse(localStorage.getItem('miso.daily'));
@@ -301,7 +310,7 @@ function scheduleMenu() {
 }
 
 function resize() {
-  if (mode === 'atlas') return;
+  if (mode === 'atlas' || mode === 'story') return;
   if (inMenu()) return cover();
   const ratio = screen.clientWidth / screen.clientHeight;
   canvas.width = Math.round(Math.max(237, Math.min(840, 272 * ratio)));
@@ -309,7 +318,7 @@ function resize() {
   context.imageSmoothingEnabled = false;
   horizon = Math.round(canvas.height * .788);
   anchor = Math.round(canvas.width * (ratio < 1 ? .20 : .248));
-  background = scenery(canvas.width, canvas.height, game.seed, game.stage?.index ?? 0);
+  background = scenery(canvas.width, canvas.height, game.seed, game.stage?.index ?? freeCity);
   outside = layer(canvas.width, canvas.height);
   outside.imageSmoothingEnabled = false;
   draw();
@@ -467,7 +476,8 @@ function setMode(next) {
   music.scene(mode, game);
   document.documentElement.dataset.mode = mode;
   const running = mode === 'playing' || mode === 'dying';
-  const dialog = !running && mode !== 'ready' && mode !== 'atlas';
+  const dialog = !running && mode !== 'ready' && mode !== 'atlas' && mode !== 'story';
+  byId('story').hidden = mode !== 'story';
   const shop = mode === 'shop';
   const options = mode === 'settings';
   byId('preferences').hidden = !options;
@@ -475,7 +485,7 @@ function setMode(next) {
   byId('overlay').hidden = !dialog;
   byId('shop').hidden = !shop;
   document.querySelector('#overlay .window').classList.toggle('shop-window', shop);
-  header.inert = dialog || mode === 'atlas';
+  header.inert = dialog || mode === 'atlas' || mode === 'story';
   byId('signal').textContent = '';
   if (dialog) {
     const over = mode === 'over';
@@ -514,7 +524,7 @@ function setMode(next) {
   if (pendingFrame !== null) cancelAnimationFrame(pendingFrame);
   pendingFrame = null;
   previousFrame = 0;
-  if (mode === 'atlas') return;
+  if (mode === 'atlas' || mode === 'story') return;
   if (inMenu()) {
     if (mode === 'ready') {
       cover();
@@ -535,7 +545,25 @@ function showMenu() {
   setMode('ready');
 }
 
+// Delay *creation* of the run, including lives, clock and inputs, until the last cut.
+function watchStory(onEnd = showMenu) {
+  audioReady();
+  setMode('story');
+  story.open(companion === 'cat', () => {
+    quietPet();
+    seenStory = true;
+    save('story','seen');
+    onEnd();
+  });
+}
+byId('replayStory').onclick = () => watchStory();
+
 function start(daily = false, index = null) {
+  if (!seenStory) return watchStory(() => run(daily,index));
+  run(daily,index);
+}
+
+function run(daily,index) {
   audioReady();
   let stage = null;
   if (levels[index]) {
@@ -544,7 +572,11 @@ function start(daily = false, index = null) {
     saveTour();
     stage = {...levels[index], stamped:tour.cards.includes(index)};
   }
-  game = new Runner(effect, daily ? today() : null, stage?.seed, upgrades, stage);
+  // Pick once per run (not per resize). A free run or a time trial never
+  // repeats its last destination, even after returning to the menu.
+  if (!stage) freeCity = freeCity === null ? Math.floor(Math.random()*levels.length)
+    : (freeCity + 1 + Math.floor(Math.random()*(levels.length-1))) % levels.length;
+  game = new Runner(effect, daily ? today() : null, undefined, upgrades, stage);
   background = null;
   particles = [];
   clock = 0;
@@ -1151,6 +1183,14 @@ document.addEventListener('fullscreenchange', expandLabel);
 expandLabel();
 window.addEventListener('keydown', event => {
   if (event.altKey || event.ctrlKey || event.metaKey || event.repeat) return;
+  if (mode === 'story') {
+    if (event.code === 'Escape') story.finish();
+    else if (event.code === 'Space' || event.code === 'KeyP') {
+      if (event.code === 'Space' && event.target instanceof HTMLButtonElement) return;
+      event.preventDefault(); story.toggle();
+    }
+    return;
+  }
   if (mode === 'settings' || mode === 'help') {
     // Leave arrow keys, Space and Enter to the sliders and dialog controls.
     if (event.code === 'Escape' || event.code === 'KeyP') resume();

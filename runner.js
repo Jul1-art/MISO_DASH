@@ -66,14 +66,19 @@ export class Runner {
     this.won = false;
     this.duel = null;
     this.seed = seed >>> 0;
-    this.random = randomFrom(this.seed);
+    // Route and contents use separate streams. Picking up a postcard or
+    // recoloring a building never consumes the next rooftop's random roll.
+    this.random = randomFrom(Math.imul(this.seed, 0x9e3779b1));
+    this.details = randomFrom(Math.imul(this.seed ^ 0x3912b, 0x85ebca6b));
     this.upgrades = upgrades;
-    this.section = 'flow';
+    this.section = null;
     this.sectionRemaining = 0;
     this.time = 0;
     this.position = 0;
     this.furthest = 0;
-    this.height = 0;
+    // Every start has room for an immediate three-floor dive and a safe
+    // return, but the roof line, first gap and rewards change each run.
+    this.height = Math.round(this.random() * 24) - 10;
     this.velocity = 0;
     this.speed = this.baseSpeed;
     this.grounded = true;
@@ -83,13 +88,15 @@ export class Runner {
     this.target = null;
     this.picked = 0;
     this.dead = false;
-    this.roofs = [{start: -65, end: 620, height: 0, id: 0}];
+    this.roofs = [{start: -46 - Math.floor(this.random() * 138),
+      end: 540 + Math.floor(this.random() * 157), height: this.height, id: 0}];
     this.kibble = [];
     this.houses = [];
     this.clearHouse();
     this.houseCount = 0;
     this.drones = [];
     this.addHouse(this.roofs[0]);
+    this.patrol(this.roofs[0]);
     this.destroyed = 0;
     this.shots = [];
     this.lastShot = -1;
@@ -149,79 +156,119 @@ export class Runner {
     this.airDashUsed = this.diveActive = false;
   }
 
+  // Alternate distinct skyline rhythms instead of inserting one long
+  // apartment at fixed intervals. The runner always telegraphs a wide gap.
   extend(landing = 0) {
     let last = this.roofs.at(-1);
+    const difficulty = this.stage?.difficulty || 0;
     while (last.end < this.legEnd && (last.end < this.position + 730 || last.start < landing)) {
-      const difficulty = this.stage?.difficulty || 0;
-      const warmup = last.id < (this.stage ? Math.floor(3 - difficulty * 3) : 3);
-      if (!warmup && this.sectionRemaining === 0) {
-        this.section = ['flow', 'climb', 'descent', 'precision'][Math.floor(this.random() * 4)];
-        this.sectionRemaining = 3 + Math.floor(this.random() * 4);
+      if (!this.sectionRemaining) {
+        const options = ['flow', 'climb', 'descent', 'precision', 'terrace'].filter(n => n !== this.section);
+        this.section = options[Math.floor(this.random() * options.length)];
+        this.sectionRemaining = 2 + Math.floor(this.random() * 3);
       }
-      if (!warmup) this.sectionRemaining--;
-      const wide = last.id >= (this.stage ? Math.floor(6 - difficulty * 6) : 6) &&
-        this.random() < (this.section === 'precision' ? .38 : .17) + difficulty * .26;
-      const speed = Math.min(maxSpeed, this.speed + Math.min(10, (last.end - this.position) * .018));
-      const gap = speed * (warmup ? .37 + this.random() * .12 : wide ? .78 + this.random() * .13
-        : this.section === 'flow' ? .3 + this.random() * .14 : .39 + this.random() * .2);
-      const start = last.end + Math.round(gap);
+      this.sectionRemaining--;
+      const {section, speed} = this;
+      const warmup = last.id < Math.ceil(2 - difficulty * 2);
+      const wide = !warmup && this.random() < (section === 'precision' ? .38 : .16) + difficulty * .21;
+      const rise = warmup ? this.random() * 23 - 11
+        : section === 'climb' ? 8 + this.random() * 13
+        : section === 'descent' ? -8 - this.random() * 16
+        : section === 'terrace' ? (last.height > 0 ? -1 : 1) * (13 + this.random() * 8)
+        : this.random() * 28 - 14;
+      const height = Math.round(Math.max(lowestRoof, Math.min(24, last.height + (wide ? Math.min(10, rise) : rise))));
+      // Measure the gap in seconds at the slowest possible speed. On an
+      // uphill jump the falling arc meets the roof sooner. Keep ~0.2 s of
+      // takeoff margin even if Miso never earns a speed or combo boost.
+      const flight = (launch + Math.sqrt(launch ** 2 - 2 * gravity * (height - last.height))) / gravity;
+      const seconds = warmup ? .31 + this.random() * .2 : wide ? .78 + this.random() * .2
+        : section === 'flow' ? .28 + this.random() * .18 : .36 + this.random() * .26;
+      const gap = Math.round(speed * (wide ? seconds : Math.min(seconds, flight - .2)));
+      const start = last.end + gap;
       if (start > this.legEnd - 90) {
         last.end = this.legEnd + 730;
         break;
       }
       last.wide = wide;
-      const rise = warmup ? this.random() * 16 - 6 : this.section === 'climb' ? 5 + this.random() * 12
-        : this.section === 'descent' ? this.random() * 12 - 17 : this.section === 'flow' ? this.random() * 16 - 8
-          : this.random() * 28 - 14;
-      const height = Math.round(Math.max(lowestRoof, Math.min(24, last.height + (wide ? Math.min(8, rise) : rise))));
-      const length = Math.round(speed * (warmup ? 1.04 + this.random() * .4
-        : this.section === 'flow' ? 1.15 + this.random() * .65
-          : this.section === 'precision' ? .76 + this.random() * .36 : .86 + this.random() * .5));
       const count = wide ? 4 : 3;
+      const arch = (wide ? 30 : 20) + this.details() * 8;
       for (let index = 0; index < count; index++) {
         const fraction = index / (count - 1);
         const position = last.end - 9 + (gap + 18) * fraction;
-        const rise = (wide ? 35 : 29) + Math.sin(fraction * Math.PI) * (wide ? 33 : 23);
-        this.kibble.push({ position, height: last.height + (height - last.height) * fraction + rise });
+        const lift = (wide ? 35 : 29) + Math.sin(fraction * Math.PI) * arch;
+        this.kibble.push({position, height:last.height + (height - last.height) * fraction + lift});
       }
-      // The building IS the running surface. Alternate short blocks and
-      // larger residences so there is room to dive in and climb back out.
-      const frontage = last.id % 3 === 2 ? 412 + length : Math.max(404, entryReserve + length, Math.round(entryReserve + speed * 1.32));
-      last = {start, end: start + frontage, height, id: last.id + 1};
+      // Give short clusters a breathing space; longer residences have
+      // room for two or three flights, collectibles and multiple drones.
+      const size = this.random();
+      const quick = !(last.short && this.roofs.at(-2)?.short) &&
+        size < (section === 'precision' ? .72 : section === 'flow' ? .18 : .37);
+      const frontage = Math.round(quick ? 204 + this.random() * 115
+        : size > .71 ? 490 + this.random() * 157 : 353 + this.random() * 123);
+      last = {start, end:start + frontage, height, id:last.id + 1, short:quick};
       this.roofs.push(last);
       this.addHouse(last);
-      const position = start + Math.round(length * (.3 + this.random() * .4));
-      if (position < this.legEnd - 20 && (warmup || this.random() < .85)) {
-        const altitude = height + [15, 42, 72][Math.floor(this.random() * 3)];
-        this.drones.push(createDrone(position, altitude));
-      }
+      this.patrol(last);
       if (last.end >= this.legEnd) last.end = this.legEnd + 730;
+    }
+  }
+
+  patrol(roof) {
+    const begin = Math.max(this.position, roof.start);
+    const end = Math.min(this.legEnd, roof.end) - 45;
+    const first = begin + (roof.id === 0 ? 130 : 42);
+    if (end <= first || this.details() < (roof.id === 0 ? .12 : .22)) return;
+    const pair = end - first > 270 && this.details() < .44;
+    const span = (end - first) / (pair ? 2 : 1);
+    for (let i = 0; i < (pair ? 2 : 1); i++) {
+      const position = first + Math.round(span * (i + .1 + this.details() * .8));
+      const lane = [14, 16, 36, 55, 72][Math.floor(this.details() * 5)];
+      const overlap = this.kibble.some(k => !k.house && Math.abs(k.position - position) < 22 &&
+        Math.abs(k.height - roof.height - lane) < 17);
+      this.drones.push(createDrone(position, roof.height + (overlap ? 74 : lane)));
     }
   }
 
   addHouse(roof) {
     const end = Math.min(roof.end, this.legEnd);
-    if (end - roof.start < entryReserve + 8) return;
-    const floors = end - roof.start >= 514 ? 3 : 2;
-    const house = createHouse(roof.start, end, roof.height, floors, this.houseCount++, this.seed);
+    const begin = Math.max(0, roof.start);
+    const width = end - roof.start;
+    if (width < entryReserve + 24) return;
+    // Fit every accessible floor and the entire return climb before the
+    // last landing. A single-story shortcut is possible on a small roof.
+    const capacity = Math.min(3, Math.floor((width - roofApron - 30) / (2 * run)));
+    const floors = this.houseCount === 0 ? 3 : capacity === 3 && this.details() < .25 ? 2 : capacity;
+    const style = Math.floor(this.details() * 4);
+    const house = createHouse(roof.start, end, roof.height, floors, style, this.seed);
+    this.houseCount++;
     house.entryEnd = end - entryReserve;
     this.houses.push(house);
-    // Stagger rewards across the lanes. Ordered positions allow old items to
-    // be pruned on the fly, including after landing from a turbo flight.
-    const begin = Math.max(0, house.start);
-    // Each stage hides one postcard before the first possible turbo.
-    // Its lane varies, but it can always be reached from the starting roof.
-    if (this.stage && !this.stage.stamped && this.houseCount === 1) {
+    // Keep the postcard's floor tied to its city. Its exact spot varies,
+    // but the ramp can always finish before the automatic climb starts.
+    if (this.stage && this.houseCount === 1) {
       const depth = 1 + this.stage.index % 3;
-      this.postcard = {house, position:begin + 308, height:roof.height - depth * floorStep + 16};
+      const limit = Math.min(begin + 356, end - roofApron - depth * run - 24);
+      const position = begin + 228 + Math.round((limit - begin - 228) * this.details());
+      if (!this.stage.stamped) this.postcard = {house, position, height:roof.height - depth * floorStep + 16};
     }
-    for (let x = begin + 88; x < end - roofApron; x += 88) {
+    const spacing = 76 + Math.floor(this.details() * 39);
+    for (let x = begin + run + 12; x < end - roofApron; x += spacing) {
       for (let depth = 1; depth <= floors; depth++) {
-        const position = x + (depth - 1) * 11;
+        const position = x + Math.floor(this.details() * 31);
+        const height = roof.height - depth * floorStep + 20;
         if (position < begin + depth * run - 12 || position > end - roofApron - depth * run) continue;
-        this.kibble.push({position, height: roof.height - depth * floorStep + 20, house, level: floors - depth});
+        if (this.postcard?.house === house && Math.abs(height - this.postcard.height) < 22 &&
+          Math.abs(position - this.postcard.position) < 25) continue;
+        this.kibble.push({position, height, house, level:floors - depth});
       }
-      if ((x - begin) % 176 === 0) this.kibble.push({position:x + 25, height:roof.height + 15});
+    }
+    // Alternate low treats with small arches; leave the takeoff zone clear.
+    const stride = 145 + Math.round(this.details() * 57);
+    for (let x = begin + 84 + Math.round(this.details() * 65); x < end - 80; x += stride) {
+      const arch = this.details() < .24;
+      if (arch) this.kibble.push({position:x - 34, height:roof.height + 26});
+      this.kibble.push({position:x, height:roof.height + (arch ? 49 : 15)});
+      if (arch) this.kibble.push({position:x + 34, height:roof.height + 26});
     }
   }
 

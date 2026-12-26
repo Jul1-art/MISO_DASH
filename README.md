@@ -4,6 +4,16 @@
 
 ![Accueil de Miso Dash : le chien en écharpe sur les toits au coucher du soleil](docs/screenshots/accueil.png)
 
+## Le festin de Miso
+
+C’est la fête des lanternes à Tokyo. Miso a préparé un dîner pour ses amis… mais MAUS vient d’envoyer deux drones voler le bol ! Pour sauver la fête, poursuis les drones sur les toits et défie MAUS à bord de son hélicoptère.
+
+![Miso, le lapin et le poussin réunis devant le festin en 3D pixel art](docs/screenshots/festin.png)
+
+[Regarder la version vidéo en français (MP4)](intro.mp4)
+
+La cinématique en **3D pixel art** s’adapte au compagnon et à la langue choisis. Elle démarre au lancement de ta première course. La **pellicule** en haut de l’accueil permet de la revoir. Appuie sur **Espace** pour mettre en pause ou sur **Échap** pour passer. Le chrono attend la fin du film.
+
 ## Première course
 
 Ouvre **Tour du monde** et choisis Tokyo. Emprunte la première rampe pour trouver l’enveloppe. Chaque carte postale rapporte cinq croquettes et une vie, dans la limite de vingt. Sur les toits, ramasse trois croquettes en un saut pour activer l’aimant, ou seize au total pour déclencher le turbo.
@@ -11,11 +21,13 @@ Ouvre **Tour du monde** et choisis Tokyo. Emprunte la première rampe pour trouv
 | Le voyage | Les raccourcis |
 | :--- | :--- |
 | ![La carte du monde et ses vingt escales](docs/screenshots/carte.png) | ![À Tokyo, le chien court dans un appartement en direction d’une carte postale](docs/screenshots/tokyo.png) |
-| **Tokyo → Moscou** · Choisis une étape sur la carte. | **Tokyo** · Remonte sur le toit ou explore l’étage du dessous. |
+| **Tokyo → Moscou** · Choisis une étape ou lance le dé pour tirer une autre ville au sort. | **Tokyo** · Remonte sur le toit ou explore l’étage du dessous. |
 | ![Le chat en plein saut devant le Sacré-Cœur et la tour Eiffel](docs/screenshots/paris.png) | ![À Shanghai, MAUS à bord du Hind prépare une onde de choc](docs/screenshots/duel.png) |
 | **Paris** · Enchaîne les sauts au-dessus de la Seine. | **Shanghai** · Esquive les attaques de MAUS et vise le cockpit quand le blindage s’ouvre. |
 
-Envie d’une partie rapide ? **Libre** propose une course sans fin. **Défi** change de parcours chaque jour : le but est de boucler les 300 m le plus vite possible. Tes records, tes cartes et tes achats restent dans ton navigateur.
+Même si tu rejoues la même ville, les toits, les passages dans les immeubles, les croquettes et les drones changent à chaque départ. Les points de repère de la ville et le nombre de duels restent les mêmes.
+
+Envie d’une partie rapide ? **Libre** propose une course sans fin. Dans **Défi**, tente de battre ton record du jour sur 300 m. Ces deux modes choisissent également le décor parmi les vingt villes. Tes records, tes cartes et tes achats restent dans ton navigateur.
 
 ## Aide et paramètres
 
@@ -62,7 +74,7 @@ Ouvre [localhost:8000](http://127.0.0.1:8000/) dans un navigateur récent. Le se
 <details>
 <summary><strong>Actualiser les captures du README</strong></summary>
 
-Les neuf images sont prises dans le jeu à 1 280 × 720. Les outils de capture nécessitent Node.js et Chromium. Pour le préparer une fois :
+Les dix images sont prises dans le jeu à 1 280 × 720. Les outils de capture nécessitent Node.js et Chromium. Pour le préparer une fois :
 
 ```sh
 npm ci

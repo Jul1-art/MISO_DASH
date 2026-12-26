@@ -31,7 +31,7 @@ function lessons(touch) {
   return [
     ['course', 'Paris', [
       [jump, t('Saute, puis saute à nouveau en vol.', 'Jump. Do it again in midair to double jump.')],
-      [dash, t('Fonce pour franchir le vide.', 'Dash across a wide gap.')],
+      [dash, t('Fonce au sol ou en plein saut.', 'Dash on the ground or in midair.')],
       [down, t('Plonge en vol ou glisse sur le toit.', 'Dive in midair or slide on a rooftop.')],
       ['Turbo', t('16 croquettes : turbo. 3 en vol : aimant.', 'Collect 16 to fly. Grab 3 in one jump for a magnet.')]
     ]],

@@ -1,0 +1,24 @@
+html:not([data-mode=ready]) #replayStory,html[data-mode=story] :is(header,#cover,#city) {display:none!important;}
+#story {position:absolute;inset:0;z-index:60;isolation:isolate;background:#302241;--accent:#ffcd56;}
+#storyPicture {position:absolute;inset:0;width:100%;height:100%;}
+#story[data-shot='1'] {--accent:#ff96b6;}
+#story[data-shot='2'] {--accent:#b9d7ff;}
+#story:is([data-shot='3'],[data-shot='4']) {--accent:#62e6be;}
+.reelTools {position:absolute;top:max(var(--pad),env(safe-area-inset-top));right:max(var(--pad),env(safe-area-inset-right));display:flex;gap:10px;}
+.reelTools button {display:flex;align-items:center;justify-content:center;gap:10px;height:clamp(38px,6vmin,54px);padding:0 .65em;border:2px solid #16152e;
+ background:#282143ef;border-radius:9px;box-shadow:0 3px #191531,inset 0 2px #fff2;font-size:clamp(20px,3.4vmin,32px);}
+.reelTools button:hover {color:var(--gold);background:#423560;}
+#storyPause {aspect-ratio:1;padding:0;}
+.reelTools svg {width:.71em;fill:currentColor;shape-rendering:crispEdges;}
+#story:not(.paused) .roll,#story.paused .freeze {display:none;}
+.caption {position:absolute;bottom:max(4.4vh,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);
+ width:min(91%,116vh,1130px);min-height:2.35em;padding:.77em .72em .46em;text-align:center;
+ font-size:clamp(20px,4.1vmin,42px);text-wrap:balance;line-height:1.02;color:#fff7da;border:.09em solid #1e1934;
+ border-radius:.35em;background:#292145fa;box-shadow:inset 0 0 0 .07em #67567d,0 .15em #18152e;}
+#speaker {position:absolute;top:-.81em;left:.68em;padding:.11em .75em .14em;border-radius:.23em;border:.09em solid var(--ink);
+ background:var(--accent);color:var(--ink);font-size:.91em;box-shadow:inset 0 .075em #fff7;letter-spacing:.02em;font-weight:400;}
+.reelTrack {height:.105em;background:#554973;position:absolute;bottom:.02em;left:.33em;right:.33em;}
+.reelTrack i {display:block;height:100%;background:var(--accent);transform-origin:left;}
+@media(max-aspect-ratio:1/1){.caption{font-size:clamp(21px,6.45vw,40px);bottom:max(10vh,env(safe-area-inset-bottom));min-height:3.75em;}}
+@media(max-height:480px) and (min-aspect-ratio:1/1){.caption{font-size:clamp(16px,4.25vh,20px);width:min(94%,171vh);bottom:4vh;}}
+@media(max-width:385px){html[data-mode=ready] #record span {display:none;} .tools {gap:5px;}}

@@ -104,7 +104,7 @@ export function createAtlas(container, levels, onPlay, onBack) {
     '<div class="at-city" aria-live="polite" aria-atomic="true"><div id="atlasNumber"></div><h3 id="atlasCity"></h3><div id="atlasStats"></div></div>'+
     '<div class="at-strip" aria-hidden="true">'+stamp+'</div>'+
     '<button id="atlasNext">'+arrow+'</button></div>'+
-    '<div class="at-actions"><button id="atlasToggle" aria-controls="atlasIndex" aria-expanded="false"><svg viewBox="0 0 14 14" aria-hidden="true"><path fill="currentColor" d="M0 0h6v6H0zM8 0h6v6H8zM0 8h6v6H0zM8 8h6v6H8z"/></svg><span></span></button>'+
+    '<div class="at-actions"><button id="atlasRandom"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#ce94b6" d="M2 6h20v14h-2v2H4v-2H2z"/><path fill="#fff3cc" d="M2 4h2V2h16v2h2v12h-2v2H4v-2H2z"/><path fill="#c44464" d="M5 5h4v3H5zm10 0h4v3h-4zm-5 4h4v3h-4zm-5 4h4v3H5zm10 0h4v3h-4z"/></svg><span></span></button><button id="atlasToggle" aria-controls="atlasIndex" aria-expanded="false"><svg viewBox="0 0 14 14" aria-hidden="true"><path fill="currentColor" d="M0 0h6v6H0zM8 0h6v6H8zM0 8h6v6H0zM8 8h6v6H8z"/></svg><span></span></button>'+
     '<button id="atlasPlay"><svg viewBox="0 0 12 16" aria-hidden="true"><path fill="currentColor" d="M0 0h3v2h3v2h3v2h3v4H9v2H6v2H3v2H0z"/></svg><span></span></button></div></div>';
   const get=id=>container.querySelector('#atlas'+id);
   const sea=get('Sea'), chart=sea.querySelector('canvas'),ctx=chart.getContext('2d');
@@ -147,6 +147,10 @@ export function createAtlas(container, levels, onPlay, onBack) {
   // Settings can change while the atlas is closed. Relabel the existing
   // controls when opening it, keeping the illustrated thumbnails intact.
   function localize(){
+    const die=get('Random');
+    die.title=t('Choisir une ville au hasard','Choose a random city');
+    die.setAttribute('aria-label',die.title);
+    die.querySelector('span').textContent=t('Au hasard','Surprise');
     get('Title').textContent=t('Tour du monde','World Tour');
     get('Back').querySelector('span').textContent=t('Retour','Back');
     get('Back').setAttribute('aria-label',t('Retour à l’accueil','Back to main menu'));
@@ -269,6 +273,11 @@ export function createAtlas(container, levels, onPlay, onBack) {
   const resize=new ResizeObserver(reframe);
   get('Back').onclick=onBack; get('Play').onclick=()=>onPlay(selected);
   get('Prev').onclick=()=>choose(selected-1);get('Next').onclick=()=>choose(selected+1);
+  get('Random').onclick=()=>{
+    if(openList) toggleList(false);
+    // Uniformly choose one of the other pins. Playing still needs confirmation.
+    choose(selected+1+Math.floor(Math.random()*(levels.length-1)));
+  };
   get('Toggle').onclick=()=>toggleList(!openList);
   container.addEventListener('keydown',event=>{
     if(event.altKey||event.ctrlKey||event.metaKey)return;

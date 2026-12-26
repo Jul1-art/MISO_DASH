@@ -191,3 +191,10 @@
   #atlasCity {font-size:6vw;}
   #atlasNumber {font-size:3.55vw;}
 }
+
+#atlasRandom {border:var(--line) solid var(--outline);border-radius:12px;min-width:clamp(42px,6vmin,80px);
+  background:#704376;box-shadow:inset 0 3px #ae6897,inset 0 -4px #462b57,0 3px var(--outline);}
+#atlas #atlasRandom svg {width:1.2em;transform:rotate(-12deg);transition:transform .22s;}
+#atlas #atlasRandom:active svg {transform:rotate(90deg) scale(.9);}
+@media (aspect-ratio>1/1) {#atlasRandom span {display:none;}}
+@media (aspect-ratio<=1/1) {#atlasRandom {padding:0 4vw;}}

@@ -16,18 +16,42 @@ const formats = {'.html':'text/html', '.js':'text/javascript', '.css':'text/css'
 // wallet upgrades or an already collected postcard cannot change the route.
 const takes = [
   // Paris: cross a gap, dash, then jump a second time in mid-air.
-  {name:'course', city:12, start:3744, duration:5600,
+  {name:'course', city:12, seed:214, start:3744, duration:5600,
    keys:[[4512,'ArrowUp'], [5616,'KeyD'], [7664,'ArrowUp'], [8032,'ArrowUp']]},
   // Tokyo: enter, take a second ramp, collect the postcard and return up top.
-  {name:'building', city:1, start:0, duration:4800,
+  {name:'building', city:1, seed:4, start:0, duration:4800,
    keys:[[560,'ArrowDown'], [1248,'ArrowDown'], [2048,'ArrowUp'], [3568,'ArrowUp']]},
   // Shanghai: jump the first three gaps to reach the boss, then dodge the
   // ground wave, stay below the barrage, and shoot the exposed cockpit.
-  {name:'duel', city:4, start:21904, duration:6080,
-   keys:[5136,8768,12224,23520,25904,26768].map(t=>[t,'ArrowUp'])}
+  {name:'duel', city:4, seed:1, start:21840, duration:6080,
+   keys:[5456,10752,14384,23456,25840,26704].map(t=>[t,'ArrowUp'])}
 ];
 
-async function capture(browser, tmp, {name, city, start, duration, keys}) {
+// Pin only the initial map draw in our isolated Playwright page. The title
+// runner and the first playable runner each advance the sequence once.
+// Subsequent launches (including returns home) keep the normal game logic.
+async function prepareReplay(page, firstSeed) {
+  assert(Number.isInteger(firstSeed), 'Missing rehearsal seed');
+  const stride = 2654435769;
+  await page.addInitScript(initial => {
+    if (location.origin !== 'http://miso.test') return;
+    localStorage.setItem('miso.story','seen');
+    const draw = crypto.getRandomValues.bind(crypto);
+    crypto.getRandomValues = array => {
+      if (!(array instanceof Uint32Array) || array.length !== 1) return draw(array);
+      delete crypto.getRandomValues;
+      array[0] = initial;
+      return array;
+    };
+    // Sparkles and other cosmetic particles use a separate stream.
+    let seed = 123;
+    Math.random = () => ((seed = (Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
+  }, (firstSeed - 2 * stride) >>> 0);
+  return offset => (firstSeed + offset * stride) >>> 0;
+}
+module.exports = { prepareReplay };
+
+async function capture(browser, tmp, {name, city, seed, start, duration, keys}) {
   const page = await browser.newPage({viewport:{width:1024,height:544}});
   const errors = [];
   page.on('pageerror', err=>errors.push(err.message));
@@ -44,12 +68,8 @@ async function capture(browser, tmp, {name, city, start, duration, keys}) {
   const epoch = Date.UTC(2026,0,1,12);
   await page.clock.install({time:new Date(epoch)});
   await page.clock.pauseAt(new Date(epoch+60000));
-  await page.addInitScript(()=>{
-    localStorage.setItem('miso.sound','off');
-    // Only the trajectory of cosmetic sparkle particles is normally random.
-    let seed=123;
-    Math.random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
-  });
+  await prepareReplay(page, seed);
+  await page.addInitScript(()=>localStorage.setItem('miso.sound','off'));
   await page.goto('http://miso.test/');
   await page.evaluate(()=>document.fonts.ready);
   async function click(selector, ms) {
@@ -85,6 +105,10 @@ async function capture(browser, tmp, {name, city, start, duration, keys}) {
     await fs.writeFile(path.join(tmp,name+i+'.png'),Buffer.from(image,'base64'));
     if (name==='building' && i===60) assert(await page.isVisible('#houseNav'));
   }
+  if (name==='building') {
+    assert(await page.evaluate(()=>JSON.parse(localStorage.getItem('miso.tour')).cards.includes(0)));
+    assert(await page.isHidden('#houseNav'));
+  }
   if (name==='duel') {
     assert(await page.isVisible('#versus'));
     assert.equal(await page.locator('#hearts i.empty').count(),0);
@@ -101,7 +125,7 @@ async function capture(browser, tmp, {name, city, start, duration, keys}) {
   console.log(name,frames,'frames');
 }
 
-(async()=>{
+if (require.main === module) (async()=>{
   const tmp=await fs.mkdtemp(path.join(os.tmpdir(),'miso-guide-'));
   try {
     const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH || undefined});

@@ -4,6 +4,7 @@ const { chromium } = require('playwright-core');
 const assert = require('node:assert/strict');
 const fs = require('node:fs/promises');
 const path = require('node:path');
+const { prepareReplay } = require('./capture.cjs');
 const root = path.resolve(__dirname, '..');
 const formats = { '.html':'text/html', '.js':'text/javascript', '.css':'text/css',
   '.ttf':'font/ttf', '.svg':'image/svg+xml', '.webm':'video/webm', '.mp4':'video/mp4' };
@@ -26,6 +27,7 @@ async function capture(browser) {
   const start = new Date('2026-01-01T12:00:00Z');
   await page.clock.install({time:start});
   await page.clock.pauseAt(new Date(+start + 60000));
+  const seedAt = await prepareReplay(page, 2348);
   await page.goto('http://miso.test/');
   await page.evaluate(() => document.fonts.ready);
   const advance = ms => page.clock.runFor(ms);
@@ -86,10 +88,11 @@ async function capture(browser) {
 
   // Rehearse the route with a separate instance of the same physics. Replay
   // the jump keys in the real game, without altering its state or the DOM.
-  const { jumps, elapsed } = await page.evaluate(async () => {
+  // Runner sequence from the first playable stage: Tokyo, home, Paris, Shanghai.
+  const { jumps, elapsed } = await page.evaluate(async seed => {
     const { Runner } = await import('./runner.js');
     const { levels } = await import('./levels.js');
-    const stage = levels[3], r = new Runner(()=>{}, null, stage.seed, {}, stage);
+    const stage = levels[3], r = new Runner(()=>{}, null, seed, {}, stage);
     const jumps = [];
     let elapsed = 0, remainder = 0, second = false;
     while (elapsed < 60000 && !r.dead && !r.duel) {
@@ -112,7 +115,7 @@ async function capture(browser) {
     }
     if (!r.duel) throw Error('Shanghai : revoir le parcours de la capture');
     return { jumps, elapsed };
-  });
+  }, seedAt(3));
   await click('#atlasPlay');
   await advance(16);
   let t = 0;
@@ -145,6 +148,10 @@ async function capture(browser) {
   await advance(80);
   assert(await page.isVisible('#lesson .cue'));
   await shot('guide', 'help');
+  await click('#resume');
+  await click('#replayStory');
+  await advance(1440);
+  await shot('festin', 'story');
   assert.deepEqual(errors, []);
   return gallery;
 }

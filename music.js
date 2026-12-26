@@ -88,7 +88,7 @@ export class Soundtrack {
     if(!ctx)return;
     const active=this.enabled && !document.hidden && ctx.state==='running';
     const scene=this.mode==='settings' ? 'ready' : this.mode;
-    const cue=active && (scene==='playing'||scene==='ready') ? scene : null;
+    const cue=active && (scene==='playing'||scene==='ready'||scene==='story') ? scene : null;
     if(cue===this.cue)return;
     this.cue=cue;
     const now=ctx.currentTime;
@@ -109,7 +109,8 @@ export class Soundtrack {
     highcut.frequency.value=2900;echo.gain.value=.19;
     this.send.connect(highcut).connect(echo).connect(this.mix);
     echo.connect(this.send);
-    if(this.lastGame!==this.game || this.home!==home){
+    if(this.lastGame!==this.game || this.lastCue!==cue){
+      this.lastCue=cue;
       this.step=0;this.lastGame=this.game;this.fighting=false;this.home=home;
     }
     this.next=now+.06;
@@ -121,6 +122,12 @@ export class Soundtrack {
     const now=this.ctx.currentTime;
     if(this.next<now)this.next=now+.02;
     while(this.next<now+.16) {
+      if(this.cue==='story'){
+        const beat=15/128;
+        this.lanterns(this.step++,this.next,beat);
+        this.next+=beat;
+        continue;
+      }
       const boss=!this.home && !!this.game.duel;
       if(boss!==this.fighting){this.step=0;this.fighting=boss;}
       const beat=15/(this.home?98:boss?147:126);
@@ -140,6 +147,23 @@ export class Soundtrack {
     src.connect(volume).connect(balance).connect(this.mix);
     if(wet) balance.connect(this.send);
     src.start(at); src.stop(at+duration+.16);
+  }
+  // Lanterns: two bars per cut. The five-note call is answered an octave
+  // lower in the cockpit, then picked up by the festival drums on the run.
+  lanterns(step,at,beat){
+    const bar=Math.floor(step/16)%10,s=step%16;
+    const root=[38,43,35,33,35,38,43,45,38,45][bar];
+    if(s===0||s===10){
+      this.note('bass',root,at,.17,beat*4);
+      for(const [i,dy] of [12,19,26].entries())this.note('keys',root+dy,at+.025*i,.105,beat*6,(i-1)*.25,true);
+    }
+    if(s%4===0 || s===14){
+      const a=[74,76,78,81,83],id=s===14?4:s/4;
+      const key=a[bar%2?4-id:id]-(bar===2||bar===3?12:0);
+      this.note(bar<2||bar===5?'bell':'lead',key,at,.105,beat*(id===4?1:2.8),-.12,true);
+    }
+    if(!s || bar>=6&&s===8 || bar>=8&&s%4===0)this.note('kick',0,at,.26,.31);
+    if(s===6||s===12||bar>=8&&s%4===2)this.note('rim',0,at,.13,.17,.12);
   }
   // A quieter title variation of the rooftop theme: roll the piano voicings,
   // leave the high register to the bells and let the bass breathe.

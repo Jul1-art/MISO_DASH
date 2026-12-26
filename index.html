@@ -17,6 +17,7 @@
   <link rel="stylesheet" href="hud.css">
   <link rel="stylesheet" href="dialogs.css">
   <link rel="stylesheet" href="settings.css">
+  <link rel="stylesheet" href="story.css">
 </head>
 <body>
   <main id="screen" aria-label="Miso Dash">
@@ -53,6 +54,9 @@
         </button>
         <button id="expand" class="plate square" aria-label="Plein écran">
           <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 2h6v2H4v4H2zm10 0h6v6h-2V4h-4zM2 12h2v4h4v2H2zm14 0h2v6h-6v-2h4z"/></svg>
+        </button>
+        <button id="replayStory" class="plate square" aria-label="Voir la cinématique" data-en-label="Watch the story">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path fill-rule="evenodd" d="M0 2h20v16H0zm2 2v2h3V4zm6 0v2h4V4zm7 0v2h3V4zm-13 4v4h3V8zm13 0v4h3V8zM2 14v2h3v-2zm6 0v2h4v-2zm7 0v2h3v-2z"/><path fill="#392047" d="M5 4h10v12H5z"/><path fill="#ffda60" d="M7 6h2v1h2v1h2v1h1v2h-1v1h-2v1H9v1H7z"/></svg>
         </button>
         <button id="settings" class="plate square" aria-label="Paramètres" data-en-label="Settings" aria-haspopup="dialog">
           <svg viewBox="0 0 20 20" aria-hidden="true"><path fill-rule="evenodd" d="M8 1h4v3h2V3h3v3h-1v2h3v4h-3v2h1v3h-3v-1h-2v3H8v-3H6v1H3v-3h1v-2H1V8h3V6H3V3h3v1h2zM8 6h4v1h1v1h1v4h-1v1h-1v1H8v-1H7v-1H6V8h1V7h1z"/></svg>
@@ -129,6 +133,17 @@
       <div id="duelTitle"></div>
       <div id="duelHint"></div>
     </div>
+    <section id="story" aria-label="Le festin de Miso" data-en-label="Miso’s feast" hidden>
+      <canvas id="storyPicture" aria-hidden="true"></canvas>
+      <div class="reelTools">
+        <button id="storyPause"><svg viewBox="0 0 16 16" aria-hidden="true"><path class="freeze" d="M2 2h4v12H2zm8 0h4v12h-4z"/><path class="roll" d="M3 1h2v1h2v1h2v1h2v2h2v1h2v2h-2v1h-2v2H9v1H7v1H5v1H3z"/></svg></button>
+        <button id="storySkip"><span data-en="Skip">Passer</span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 2h2v1h2v1h2v2h2v1h2v2h-2v1H8v2H6v1H4v1H2zm11 0h2v12h-2z"/></svg></button>
+      </div>
+      <div class="caption" aria-live="polite" aria-atomic="true">
+        <strong id="speaker"></strong><span id="storyLine"></span>
+        <div class="reelTrack"><i></i></div>
+      </div>
+    </section>
     <section id="atlas" hidden></section>
     <div id="overlay" hidden>
       <section class="window" role="dialog" aria-modal="true" aria-labelledby="dialogTitle">
