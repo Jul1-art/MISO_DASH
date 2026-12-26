@@ -1,0 +1,69 @@
+# Miso Dash
+
+**20 villes, 20 vies et une carte postale à dénicher dans chaque étape.** Choisis le chien ou le chat et file sur les toits, de Tokyo à Moscou. Quand une flèche turquoise apparaît, descends dans l’immeuble : Miso continue sa course à l’intérieur, un étage à la fois.
+
+![Accueil de Miso Dash : le chien en écharpe sur les toits au coucher du soleil](docs/screenshots/accueil.png)
+
+## Première course
+
+Ouvre **Tour du monde** et choisis Tokyo. Emprunte la première rampe pour trouver l’enveloppe. Chaque carte postale rapporte cinq croquettes et une vie, dans la limite de vingt. Sur les toits, ramasse trois croquettes en un saut pour activer l’aimant, ou seize au total pour déclencher le turbo.
+
+| Le voyage | Les raccourcis |
+| :--- | :--- |
+| ![La carte du monde et ses vingt escales](docs/screenshots/carte.png) | ![À Tokyo, le chien court dans un appartement en direction d’une carte postale](docs/screenshots/tokyo.png) |
+| **Tokyo → Moscou** · Choisis une étape sur la carte. | **Tokyo** · Remonte sur le toit ou explore l’étage du dessous. |
+| ![Le chat en plein saut devant le Sacré-Cœur et la tour Eiffel](docs/screenshots/paris.png) | ![À Shanghai, MAUS à bord du Hind prépare une onde de choc](docs/screenshots/duel.png) |
+| **Paris** · Enchaîne les sauts au-dessus de la Seine. | **Shanghai** · Esquive les attaques de MAUS et vise le cockpit quand le blindage s’ouvre. |
+
+Envie d’une partie rapide ? **Libre** propose une course sans fin. **Défi** change de parcours chaque jour : le but est de boucler les 300 m le plus vite possible. Tes records, tes cartes et tes achats restent dans ton navigateur.
+
+## Commandes
+
+| Action | Ordinateur | Écran tactile |
+| :--- | :--- | :--- |
+| Sauter, puis sauter à nouveau en vol | Espace, ↑ ou clic | Toucher, puis toucher à nouveau |
+| Entrer, descendre ou plonger | ↓ ou S | Balayer vers le bas |
+| Monter d’un étage | ↑ ou Espace | Balayer vers le haut |
+| Accélérer ou regagner le toit | Maj ou D | Balayer vers la droite |
+| Déclencher l’impulsion en duel | E à pleine charge | Bouton IEM |
+| Pause | Échap ou P | Bouton pause |
+
+<details>
+<summary><strong>Une petite pause avant de repartir ?</strong></summary>
+
+Sur l’accueil, passe la souris sur Miso ou touche-le. Le chien aboie, le chat miaule. Si le navigateur attend une première interaction pour jouer la musique, clique ou touche l’écran.
+
+![Le chat ferme les yeux et un cœur apparaît pendant une caresse](docs/screenshots/caresse.png)
+
+</details>
+
+## Jouer en local
+
+Le jeu utilise JavaScript, Canvas 2D et Web Audio. Il n’y a rien à compiler. Depuis la racine du dépôt, démarre un serveur statique :
+
+```sh
+python3 -m http.server 8000 --bind 127.0.0.1
+```
+
+Ouvre [localhost:8000](http://127.0.0.1:8000/) dans un navigateur récent. Le serveur permet de charger les modules JavaScript.
+
+<details>
+<summary><strong>Actualiser les captures du README</strong></summary>
+
+Les six images sont prises dans le jeu à 1 280 × 720. Seul cet outil nécessite Node.js et Chromium. Pour le préparer une fois :
+
+```sh
+npm ci
+npx playwright-core install chromium
+```
+
+Après une évolution visuelle, lance `npm run screenshots`. Le [script](tools/screenshots.cjs) rejoue les scènes au clavier et à la souris dans un profil vierge, puis remplace les PNG dans [docs/screenshots](docs/screenshots) si le parcours aboutit. Vérifie ces images et inclus les changements dans le même commit que le jeu.
+
+</details>
+
+## Crédits
+
+- Code du jeu : [licence Apache 2.0](LICENSE).
+- Police **Jersey 10** : The Soft Type Project Authors, [SIL Open Font License 1.1](OFL.txt).
+- Musique : *Correspondances*, [partition et synthèse Web Audio](music.js).
+- Miaulement : [Cat Meow 3.wav](https://freesound.org/people/Sadiquecat/sounds/814891/) de Sadiquecat, [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Extrait raccourci, filtré et ajusté en volume pour le jeu.

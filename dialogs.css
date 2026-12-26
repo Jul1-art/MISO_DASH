@@ -1,0 +1,196 @@
+/* The middle section scrolls independently. Keep the title and the way out
+   visible, even in landscape with a phone's browser controls expanded. */
+#overlay {
+  --gutter: clamp(12px, 3.5vw, 24px);
+  --edge: clamp(8px, 2.6vmin, 24px);
+  position: absolute;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  place-items: center;
+  padding: max(var(--edge), env(safe-area-inset-top)) max(var(--edge), env(safe-area-inset-right))
+    max(calc(var(--edge) + 5px), env(safe-area-inset-bottom)) max(var(--edge), env(safe-area-inset-left));
+  background: #12102bc2;
+  color: var(--ink);
+  font: 15px/1.45 var(--sans);
+}
+#overlay .window {
+  width: min(100%, 430px);
+  max-height: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 4px solid var(--ink);
+  border-radius: 15px;
+  background: linear-gradient(var(--ink) 20px, var(--paper) 20px);
+  box-shadow: 0 5px var(--ink), inset 0 -5px #edcb98, 0 12px 0 #0d0b252e;
+  text-align: center;
+  color-scheme: light;
+}
+#overlay .window:has(#rules:not([hidden])) { width: min(100%, 630px); max-height: min(100%, 790px); }
+#overlay .shop-window { width: min(100%, 764px); }
+#overlay :is(#rules, #shop, #results) {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  scrollbar-color: #ac856a #f5dfbb;
+  scrollbar-width: thin;
+  padding: 0 var(--gutter);
+}
+#overlay :focus-visible { outline: 3px solid #195db7; outline-offset: -3px; }
+#overlay button:focus-visible { outline-offset: 2px; }
+#overlay button { border-radius: 8px; color: inherit; }
+#overlay p { margin: 0; }
+#overlay svg { display: block; shape-rendering: crispEdges; }
+
+/* Short stepped speed lines echo the stripes on the running shoes. */
+#overlay #dialogTitle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .4em;
+  margin: 0;
+  padding: .29em 8px .35em;
+  color: var(--paper);
+  background: var(--ink);
+  font: 400 clamp(32px, 8vw, 42px)/1 var(--pixel);
+}
+#overlay #dialogTitle::before, #overlay #dialogTitle::after {
+  content: '';
+  width: .8em;
+  height: 4px;
+  background: var(--gold);
+  box-shadow: -6px -8px var(--mint), 6px 8px #ff8065;
+}
+#overlay #dialogTitle::after { transform: scaleX(-1); }
+#overlay .dialog-actions {
+  display: flex;
+  justify-content: center;
+  gap: clamp(8px, 2vw, 14px);
+  padding: 18px var(--gutter) 24px;
+}
+#overlay .dialog-actions button {
+  flex: 1 1 0;
+  max-width: 242px;
+  min-width: 0;
+  min-height: 50px;
+  margin: 0;
+  padding: 4px 2px 6px;
+  border: 3px solid var(--ink);
+  box-shadow: 0 3px var(--ink), inset 0 3px #ffffff80, inset 0 -4px #3e295126;
+  font: 400 clamp(22px, 6vw, 29px)/1 var(--pixel);
+  text-transform: none;
+  background: var(--mint);
+}
+#overlay #home { background: #ffe9ba; font-size: clamp(20px, 5.4vw, 25px); }
+#overlay #total { margin: 16px 0 4px; font: 400 clamp(46px, 14vw, 72px)/1 var(--pixel); }
+#overlay #summary {
+  display: inline-block;
+  padding: 4px 12px;
+  border-radius: 6px;
+  background: #f3dfb9;
+  font: 400 24px/1 var(--pixel);
+}
+#overlay .record #summary { background: var(--gold); }
+#overlay #loot { margin-top: 14px; font-size: 14px; text-wrap: balance; color: #54445d; }
+
+/* The illustrations, levels and prices stay legible even at a zero balance. */
+#overlay .shop-balance {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-block: 14px;
+}
+#overlay .shop-balance canvas { width: 27px; height: 21px; }
+#overlay #shopBalance { font: 400 28px/1 var(--pixel); }
+#overlay .shop-items { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+#overlay .shop-item {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-rows: auto 1fr auto;
+  gap: 4px 10px;
+  padding: 12px;
+  text-align: left;
+  background: #fffcf0;
+  border: 2px solid var(--ink);
+  box-shadow: 0 2px var(--ink);
+}
+#overlay .shop-icon { grid-row: 1 / -1; width: 48px; height: 48px; align-self: center; }
+#overlay .shop-copy { display: contents; }
+#overlay .shop-copy strong { grid-column: 2 / -1; font: 400 25px/1 var(--pixel); }
+#overlay .shop-copy small { grid-column: 2 / -1; font: 14px/1.3 var(--sans); color: #554b66; }
+#overlay .shop-copy .shop-level {
+  grid-column: 2;
+  align-self: center;
+  font: 400 20px/1 var(--pixel);
+  color: #226557;
+}
+#overlay .shop-price {
+  min-width: 60px;
+  padding: 4px 8px;
+  text-align: center;
+  border-radius: 5px;
+  background: var(--gold);
+  font: 400 21px/1 var(--pixel);
+  white-space: nowrap;
+}
+#overlay .shop-item:disabled {
+  opacity: 1;
+  cursor: default;
+  border-color: #c7ac87;
+  box-shadow: 0 2px #dcbf99;
+}
+#overlay .shop-item:disabled .shop-price { color: #594957; background: #efdfc6; }
+#overlay .shop-foot { margin: 16px auto 2px; color: #554b66; font-size: 14px; text-wrap: balance; }
+
+/* The tabs stay reachable even on a narrow phone held sideways. */
+#overlay #rules {display:flex;flex-direction:column;min-height:0;overflow:hidden;padding:0;}
+#rules nav {display:flex;gap:6px;padding:12px var(--gutter) 10px;}
+#overlay #rules nav button {flex:1;min-height:39px;padding:4px;background:#f2dbb0;
+  font:400 clamp(19px,4.8vw,26px)/1 var(--pixel);border:2px solid #dcbd95;}
+#overlay #rules [aria-pressed=true] {background:var(--ink);color:var(--gold);border-color:var(--ink);}
+#lesson {padding:2px var(--gutter) 12px;overflow:auto;touch-action:pan-y;overscroll-behavior:contain;
+  scrollbar-color:#23847d #f6dbad;scrollbar-width:thin;}
+#lesson::-webkit-scrollbar {width:10px;}
+#lesson::-webkit-scrollbar-track {background:#f6dbad;border-radius:4px;}
+#lesson::-webkit-scrollbar-thumb {border:2px solid #f6dbad;border-radius:5px;background:#23847d;}
+#lesson canvas {width:100%;border:3px solid var(--ink);border-radius:10px;}
+#lesson dl {display:grid;grid-template-columns:auto 1fr;gap:12px 15px;margin:16px 0 0;align-items:center;}
+#lesson dd {margin:0;text-align:left;font:500 clamp(14px,2vw,16px)/1.35 var(--sans);}
+#lesson kbd {display:block;padding:5px 6px;border-radius:5px;background:#302950;box-shadow:0 2px var(--ink);
+  font:400 clamp(17px,4vw,21px)/1 var(--pixel);color:var(--paper);}
+#rules:not([hidden]) + .dialog-actions {padding-block:12px 18px;border-top:2px solid #ebcf9e;}
+#overlay #mapBack {background:var(--gold);}
+@media (hover: hover) {
+  #overlay :is(#resume, #home):hover { background: var(--gold); }
+  #overlay .shop-item:enabled:hover { background: #d2fae6; }
+}
+@media (max-width: 700px) {
+  #overlay .shop-window { width: min(100%, 440px); }
+  #overlay .shop-items { grid-template-columns: minmax(0, 1fr); gap: 9px; }
+  #overlay .shop-item { padding: 9px; gap: 4px 8px; }
+  #overlay .shop-icon { width: 40px; height: 40px; }
+  #overlay .shop-copy strong { font-size: 23px; }
+  #overlay .shop-copy .shop-level { font-size: 18px; }
+  #overlay .shop-price { min-width: 50px; padding: 3px 6px; font-size: 19px; }
+}
+@media (max-width: 470px) {
+  #overlay { font-size: 14px; }
+  #overlay .shop-balance { margin-block: 10px; }
+  #lesson dl {gap:12px 9px;}
+  #overlay .dialog-actions { padding-block: 14px 18px; }
+}
+@media (max-height: 500px) {
+  #rules nav {padding-block:6px;}
+  #overlay #rules nav button {min-height:32px;font-size:19px;}
+  #lesson canvas {width:65%;margin:auto;}
+  #overlay #dialogTitle { padding-block: 5px 7px; font-size: 30px; }
+  #overlay .dialog-actions { padding-block: 10px 16px; }
+  #overlay .dialog-actions button { min-height: 40px; font-size: 23px; }
+  #overlay #total { margin-top: 6px; font-size: 45px; }
+  #overlay #loot { margin-top: 8px; }
+  #overlay .shop-balance { margin-block: 8px; }
+  #overlay .shop-item { padding: 8px; }
+}

@@ -1,0 +1,11 @@
+{
+  "name": "miso-dash",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "screenshots": "node tools/screenshots.cjs"
+  },
+  "devDependencies": {
+    "playwright-core": "1.61.1"
+  }
+}

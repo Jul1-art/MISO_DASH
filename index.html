@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="fr" data-type="software" data-mode="ready">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#152753">
+  <meta name="page-type" content="software">
+  <meta name="site-kind" content="gaming">
+  <title>Miso Dash · Tour du monde</title>
+  <meta name="description" content="Parcours les toits, explore les immeubles et récupère les croquettes de Miso. Choisis le chien ou le chat et défie MAUS dans le ciel de la ville.">
+  <meta property="og:title" content="Miso Dash">
+  <meta property="og:description" content="De Tokyo à Moscou, cours sur les toits de 20 villes et affronte MAUS à bord de son Hind.">
+  <link rel="icon" href="dog.svg" type="image/svg+xml">
+  <link rel="preload" href="jersey.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="stylesheet" href="atlas.css">
+  <link rel="stylesheet" href="game.css">
+  <link rel="stylesheet" href="hud.css">
+  <link rel="stylesheet" href="dialogs.css">
+</head>
+<body>
+  <main id="screen" aria-label="Miso Dash">
+    <canvas id="cover" aria-hidden="true"></canvas>
+    <canvas id="city" aria-label="Miso le chien court sur les toits et tire automatiquement sur les drones. Espace, clic ou toucher pour sauter."></canvas>
+    <header>
+      <div class="stats" id="stats">
+        <div id="record" class="plate best">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="#f68e31" d="M1 2h14v5h-2v2h-3v1H9v2h3v2h1v1H3v-1h1v-2h3v-2H6V9H3V7H1z"/><path fill="#ffe673" d="M4 1h8v1h3v5h-2v1h-2V7h2V4h-1v2h-1v2h-1v1H6V8H5V6H4V4H3v3h2v1H3V7H1V2h3zm3 8h2v3H7zm-2 3h6v1H5z"/><path fill="#fffacc" d="M5 2h5v1H6v3H5z"/></svg>
+          <span>Record</span><strong id="best">0 m</strong>
+        </div>
+        <div id="timer" class="plate best" role="timer" aria-label="Temps de course" hidden>
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="#ffdb57" d="M6 0h4v2H9v1h2v1h1V3h2v2h-1v1h1v7h-2v2h-2v1H5v-1H3v-2H1V6h2V4h2V3h2V2H6z"/><path fill="#23365c" d="M5 5h5v1h2v7h-2v1H5v-1H3V7h1V6h1z"/><path d="M7 6h2v4h2v1H7z"/></svg>
+          <span id="elapsed"></span>
+        </div>
+        <div id="journey" hidden><svg viewBox="0 0 13 11" aria-hidden="true"><path fill="#eb5571" d="M1 1h1V0h3v1h1v1h1V1h1V0h3v1h1v1h1v3h-1v1h-1v1h-1v1H9v1H8v1H7v1H6v-1H5V9H4V8H3V7H2V6H1V5H0V2h1z"/><path fill="#ffccac" d="M2 2h2v1H3v1H2z"/></svg><span id="lives"></span><strong id="stageName"></strong></div>
+        <div id="fuel" class="in-run">
+          <canvas id="kibbleIcon" width="18" height="14" aria-label="Croquettes ramassées"></canvas>
+          <span id="count"><span id="caught">0</span><span id="hunt" title="Croquettes pour affronter MAUS"></span></span>
+          <canvas id="droneIcon" width="23" height="15" aria-label="Drones détruits"></canvas><span id="destroyed">0</span>
+          <div id="meter" aria-label="Jauge de turbo"></div><span id="stock"></span>
+        </div>
+      </div>
+      <div id="distance" class="in-run"><span id="meters">0 m</span><span id="goal" hidden></span></div>
+      <div id="versus" class="plate" hidden>
+        <div>Miso <span id="hearts" role="img"><i></i><i></i><i></i></span></div>
+        <strong>VS</strong>
+        <div><span id="health" role="meter" aria-label="Vie de MAUS" aria-valuemin="0"><i></i></span> <span id="mausRank">MAUS</span></div>
+        <span id="bossState" data-shield="true"><span id="bossStatus" role="status">Blindage actif</span><span id="bossHp"></span></span>
+      </div>
+      <div class="tools">
+        <button id="sound" class="plate square" aria-pressed="true" aria-label="Couper le son">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M1 7h4V5h2V3h3v14H7v-2H5v-2H1z"/><path class="wave" d="M12 6h2v2h1v4h-1v2h-2v-2h1V8h-1zm3-3h2v2h1v2h1v6h-1v2h-1v2h-2v-2h1v-2h1V7h-1V5h-1z"/><path class="mute" d="M12 7h2v2h2V7h2v2h-2v2h2v2h-2v-2h-2v2h-2v-2h2V9h-2z"/></svg>
+        </button>
+        <button id="expand" class="plate square" aria-label="Plein écran">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 2h6v2H4v4H2zm10 0h6v6h-2V4h-4zM2 12h2v4h4v2H2zm14 0h2v6h-6v-2h4z"/></svg>
+        </button>
+        <button id="help" class="plate square" aria-label="Comment jouer">?</button>
+        <button id="pause" class="plate square in-run" aria-label="Mettre en pause"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 3h4v14H4zm8 0h4v14h-4z"/></svg></button>
+      </div>
+    </header>
+    <div id="menu">
+      <h1><canvas id="logo" aria-hidden="true"></canvas><span class="sr">Miso Dash, course sur les toits</span></h1>
+      <div class="choices">
+        <button id="world">
+          <canvas id="worldIcon" width="24" height="24" aria-hidden="true"></canvas>
+          <span>Tour du monde<small id="progress"></small></span>
+        </button>
+        <button id="start" class="minor">
+          <svg viewBox="0 0 14 16" aria-hidden="true"><path d="M1 0h2v1h2v2h3v2h3v2h2v2h-2v2H8v2H5v2H3v1H1z"/></svg>
+          <span>Libre<small>Sans fin</small></span>
+        </button>
+        <button id="daily" class="minor">
+          <svg viewBox="0 0 17 18" aria-hidden="true"><path fill="#ffc659" d="M0 1h1V0h1v1h1v2H2v14H0z"/><path fill="#fff8db" d="M2 2h8v1h6v9h-6v-1H2z"/><path fill="#292442" d="M2 2h3v3H2zm6 0h2v3H8zM5 5h3v3H5zM2 8h3v3H2zm6 0h2v3H8zm2-2h3v3h-3zm3-3h3v3h-3zm0 6h3v3h-3z"/></svg>
+          <span>Défi<small id="dailyInfo"></small></span>
+        </button>
+        <button id="shopOpen" class="minor">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path fill="#e39046" d="M3 8h14v10H3z"/><path fill="#ffdb85" d="M4 10h12v7H4z"/><path fill="#703748" d="M6 12h4v5H6zm6 0h3v3h-3z"/><path fill="#fff5d2" d="M3 3h14v2h1v2h1v3h-2v1h-3v-1h-2v1H8v-1H6v1H3v-1H1V7h1V5h1z"/><path fill="#ff7464" d="M3 3h3v6H5v2H2V9H1V7h1V5h1zm6 0h3v7H8V6h1zm6 0h2v2h1v2h1v3h-1v1h-3z"/></svg>
+          <span>Boutique<small id="walletLabel">0 croquette</small></span>
+        </button>
+      </div>
+      <button id="pet" aria-label="Caresser Miso le chien"></button>
+      <div id="companions" role="group" aria-label="Choisis ton compagnon">
+        <button data-companion="dog" aria-pressed="true"><canvas id="dogPreview" aria-hidden="true"></canvas>Chien</button>
+        <button data-companion="cat" aria-pressed="false"><canvas id="catPreview" aria-hidden="true"></canvas>Chat</button>
+      </div>
+    </div>
+    <div id="signal" role="status"></div>
+    <div id="parkourHud" class="in-run" hidden>
+      <div id="flowCombo" data-active="false">
+        <strong id="comboLevel">×1</strong><span><span id="comboValue">Vise les croquettes</span><small id="comboStatus">3 en vol = boost + aimant</small></span>
+      </div>
+      <div id="houseNav" hidden>
+        <div role="status"><span id="houseName"></span><strong id="houseFloor"></strong></div>
+      </div>
+    </div>
+    <div id="parkourControls" role="group" aria-label="Déplacements" hidden>
+      <button id="dash" class="parkour-action" aria-keyshortcuts="Shift D">
+        <svg viewBox="0 0 24 20" aria-hidden="true">
+          <path class="outside" d="M1 5h5v2H1zm-1 4h9v2H0zm2 4h4v2H2zM6 2h5v2h2v2h2v2h2v4h-2v2h-2v2h-2v2H6v-2h2v-2h2v-2h2V8h-2V6H8V4H6zm8 0h4v2h2v2h2v2h2v4h-2v2h-2v2h-2v2h-4v-2h2v-2h2v-2h2V8h-2V6h-2V4h-2z"/>
+          <path class="inside" d="M2 0h12v5h-3V3H5v14h6v-2h3v5H2zm14 3h2v2h2v2h2v2h2v2h-2v2h-2v2h-2v2h-2v-4h2v-2H8V9h10V7h-2z"/>
+        </svg>
+        <kbd>Maj</kbd><span class="inside">Sortir</span><i id="dashFill" aria-hidden="true"></i>
+      </button>
+      <button id="descend" class="parkour-action" aria-keyshortcuts="ArrowDown S">
+        <svg viewBox="0 0 24 20" aria-hidden="true"><path d="M10 0h4v7h3V5h4v4h-2v2h-2v2h-2v2H9v-2H7v-2H5V9H3V5h4v2h3zM3 17h18v3H3z"/></svg>
+        <kbd>↓</kbd><span class="inside">Descendre</span><span class="entry">Entrer</span>
+      </button>
+      <button id="ascend" class="parkour-action" aria-keyshortcuts="ArrowUp Space">
+        <svg viewBox="0 0 24 20" aria-hidden="true"><path d="M10 0h4v2h2v2h2v2h2v2h2v3h-4V9h-2V7h-2v9h-4V7H8v2H6v2H2V8h2V6h2V4h2V2h2zm0 18h4v2h-4z"/></svg>
+        <kbd>↑</kbd><span class="inside">Monter</span>
+      </button>
+    </div>
+    <div id="battleTactics" data-phase="guard" hidden>
+      <span class="battle-eyebrow">Lecture tactique</span>
+      <strong id="tacticTitle" role="status">Blindage actif</strong>
+      <span id="tacticHint">Tes tirs chargent l’IEM.</span>
+      <span id="tacticTimer" aria-hidden="true"><i id="tacticFill"></i></span>
+    </div>
+    <div id="battleControls" data-ready="false" hidden>
+      <div class="energy-info"><span>Décharge IEM</span><span id="energyValue">0%</span></div>
+      <div id="energy" role="meter" aria-label="Énergie de l’attaque IEM" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="energyFill"></i></div>
+      <button id="special" aria-keyshortcuts="E" disabled><kbd>E</kbd><span id="specialLabel">IEM en charge</span><span class="special-bolt" aria-hidden="true">↯</span></button>
+      <small>Tirs et esquives rechargent l’énergie</small>
+    </div>
+    <div id="duelBanner" role="status" hidden>
+      <div id="duelTitle"></div>
+      <div id="duelHint"></div>
+    </div>
+    <section id="atlas" hidden></section>
+    <div id="overlay" hidden>
+      <section class="window" role="dialog" aria-modal="true" aria-labelledby="dialogTitle">
+        <h2 id="dialogTitle"></h2>
+        <div id="results" hidden>
+          <div id="total"></div>
+          <p id="summary"></p>
+          <p id="loot"></p>
+        </div>
+        <div id="shop" class="shop-panel" tabindex="0" hidden>
+          <p class="shop-balance">
+            <canvas id="shopKibble" width="18" height="14" aria-hidden="true"></canvas>
+            <strong id="shopBalance" aria-live="polite">0 croquettes</strong>
+          </p>
+          <div class="shop-items">
+            <button class="shop-item" data-upgrade="speed" aria-describedby="speedInfo speedLevel">
+              <svg class="shop-icon" aria-hidden="true" viewBox="0 0 24 24">
+                <path fill="#ec7035" d="M1 6h4v2H1zM0 10h5v2H0zm1 4h2v2H1z"/>
+                <path fill="currentColor" d="M6 4h3v2h2V5h3v3h2v2h2v2h4v1h1v2h1v4h-2v1H4v-1H3v-5h1v-4h1V7h1z"/>
+                <path fill="#ed5450" d="M7 6h1v2h4V7h1v2h2v2h2v2h4v1h1v2H5v-5h1V8h1z"/>
+                <path fill="#af3a50" d="M5 13h3v1h3v-1h2v2h9v1H5z"/>
+                <path fill="#fbc553" d="M6 10h4V9h2v2h-2v1H8v-1H6z"/>
+                <path fill="#fffcdb" d="M4 16h6v1h7v-1h6v2H4zm10-5h2v2h-2zm-2-2h2v2h-2zm6 5h3v1h-3z"/>
+              </svg>
+              <span class="shop-copy"><strong>Baskets turbo</strong><small id="speedInfo">Accélère dès le départ.</small><small class="shop-level" id="speedLevel"></small></span>
+              <span class="shop-price" id="speedPrice"></span>
+            </button>
+            <button class="shop-item" data-upgrade="magnet" aria-describedby="magnetInfo magnetLevel">
+              <svg class="shop-icon" aria-hidden="true" viewBox="0 0 24 24">
+                <path fill="currentColor" d="M2 3h8v11h1v1h2v-1h1V3h8v13h-1v2h-2v2h-2v1h-2v1H9v-1H7v-1H5v-2H3v-2H2z"/>
+                <path fill="#e35157" d="M4 9h4v6h2v2h4v-2h2V9h4v7h-1v2h-2v1h-2v1H9v-1H7v-1H5v-2H4z"/>
+                <path fill="#ff9982" d="M4 9h2v6H4zm2 6h2v2H6z"/>
+                <path fill="#9ab2ed" d="M4 5h4v3H4zm12 0h4v3h-4z"/>
+                <path fill="#fffef4" d="M4 5h2v3H4zm12 0h2v3h-2z"/>
+                <path fill="#ffac25" d="M12 0h3v2h-2v2h1v2h-2v2h-2V5h1V3h-1V2h2z"/>
+              </svg>
+              <span class="shop-copy"><strong>Aimant à croquettes</strong><small id="magnetInfo">Étend la portée de l’aimant.</small><small class="shop-level" id="magnetLevel"></small></span>
+              <span class="shop-price" id="magnetPrice"></span>
+            </button>
+            <button class="shop-item" data-upgrade="turbo" aria-describedby="turboInfo turboLevel">
+              <svg class="shop-icon" aria-hidden="true" viewBox="0 0 24 24">
+                <path fill="#ef5557" d="M1 7h14v3H1z"/>
+                <path fill="#ffb93c" d="M3 10h13v3H3z"/>
+                <path fill="#32caad" d="M0 13h13v3H0z"/>
+                <path fill="#7884dc" d="M3 16h10v3H3z"/>
+                <path fill="currentColor" d="M15 1h7v3h-2v3h-2v2h5v2h-2v2h-2v2h-2v2h-2v2h-2v2h-2v2H8v-3h1v-3h1v-3H6v-3h2V9h2V7h2V5h1V3h2z"/>
+                <path fill="#ffcf34" d="M16 3h3v1h-1v2h-2v3h-1v2h5v1h-2v2h-2v2h-2v2h-2v1h-1v-2h1v-3h1v-2H9v-1h2V9h2V7h1V5h2z"/>
+                <path fill="#fff8bf" d="M16 3h2v1h-2v2h-2V5h2zm-3 4h2v2h-2z"/>
+              </svg>
+              <span class="shop-copy"><strong>Turbo arc-en-ciel</strong><small id="turboInfo">Plus vite, plus longtemps.</small><small class="shop-level" id="turboLevel"></small></span>
+              <span class="shop-price" id="turboPrice"></span>
+            </button>
+            <button class="shop-item" data-upgrade="collar" aria-describedby="collarInfo collarLevel">
+              <svg class="shop-icon" aria-hidden="true" viewBox="0 0 24 24">
+                <path fill="currentColor" d="M1 4h4v2h3v1h8V6h3V4h4v8h-2v1h-4v1h-1v2h1v4h-2v2H9v-2H7v-4h1v-2H7v-1H3v-1H1z"/>
+                <path fill="#21a5a2" d="M3 6h1v2h3v1h10V8h3V6h1v5h-5v1H8v-1H3z"/>
+                <path fill="#75f7d5" d="M3 6h1v1h3v1h10V7h3V6h1v2h-3v1h-2v1H8V9H6V8H3z"/>
+                <path fill="#ee8428" d="M10 11h4v4h2v4h-2v2h-4v-2H8v-4h2z"/>
+                <path fill="#ffdb54" d="M11 11h2v4h2v3h-1v1h-4v-1H9v-3h2z"/>
+                <path fill="#fffbe2" d="M11 14h2v2h1v1h-1v1h-2v-1h-1v-1h1z"/>
+                <path fill="#ffad1d" d="M15 0h2v2h2v1h-2v2h-2V3h-2V2h2zM3 16h1v2h2v1H4v2H3v-2H1v-1h2z"/>
+              </svg>
+              <span class="shop-copy"><strong>Médaillon stellaire</strong><small id="collarInfo">Le collier de Miso s’illumine.</small><small class="shop-level" id="collarLevel"></small></span>
+              <span class="shop-price" id="collarPrice"></span>
+            </button>
+          </div>
+          <p class="shop-foot">Tes achats restent sauvegardés.</p>
+        </div>
+        <div id="rules" hidden>
+          <nav aria-label="Guide de jeu">
+            <button type="button" data-guide="0">Course</button>
+            <button type="button" data-guide="1">Immeubles</button>
+            <button type="button" data-guide="2">Duel</button>
+          </nav>
+          <div id="lesson" tabindex="0">
+            <canvas width="274" height="86" aria-hidden="true"></canvas>
+            <dl></dl>
+          </div>
+        </div>
+        <div class="dialog-actions">
+          <button id="resume" class="primary">Rejouer</button>
+          <button id="mapBack" hidden>Carte</button>
+          <button id="home" class="text-button">Menu principal</button>
+        </div>
+      </section>
+    </div>
+  </main>
+  <script type="module" src="game.js"></script>
+  <script>
+    // A tab can stay open across multiple releases. Refresh only at the title
+    // screen, never during a run, a pause, or while someone is choosing a city.
+    (() => {
+      const current = document.querySelector('script[type="module"]').getAttribute('src').split('/')[0];
+      const valid = /^r-[0-9a-f]{16}$/;
+      if (!valid.test(current)) return; // Unbundled development server.
+      const address = new URL(location.href);
+      if (address.searchParams.get('miso') === current) {
+        address.searchParams.delete('miso');
+        history.replaceState(history.state, '', address);
+      }
+      const home = () => !document.hidden && document.documentElement.dataset.mode === 'ready';
+      let checking = false;
+      async function checkRelease() {
+        if (checking || !home()) return;
+        checking = true;
+        try {
+          const response = await fetch('./release.txt', {cache:'no-store'});
+          if (!response.ok) return;
+          const latest = (await response.text()).trim();
+          if (!valid.test(latest) || latest === current || !home()) return;
+          const next = new URL(location.href);
+          if (next.searchParams.get('miso') === latest) return;
+          next.searchParams.set('miso', latest);
+          location.replace(next);
+        } catch { /* Keep the loaded game playable if Tailscale is offline. */ }
+        finally { checking = false; }
+      }
+      window.addEventListener('pageshow', checkRelease);
+      document.addEventListener('visibilitychange', checkRelease);
+      new MutationObserver(checkRelease).observe(document.documentElement, {
+        attributes:true, attributeFilter:['data-mode']
+      });
+      setInterval(checkRelease, 60000);
+    })();
+  </script>
+</body>
+</html>
