@@ -1,27 +1,38 @@
-# Le festin de Miso — nouvelle direction pixel art
+# Le festin de Miso — mini-trailer pixel art 2D
 
-22,5 secondes, 24 images/s, 128 BPM. Six plans de 3,75 secondes. Dessin natif
-480×270, agrandi exactement 4 fois en 1920×1080 par plus proche voisin.
-L'image ne contient aucune géométrie 3D : contours en pixels, aplats ombrés,
-animation en poses et caméra sur la grille. Même mascotte, même Hind, mêmes
-drones et même titre que l'accueil et le jeu. Le décor reprend sa palette :
-encre #211b3b, roux #ffad3a, crème #fff4d8, turquoise #119e99, or #ffd654.
+22,5 secondes à 24 images/s : six plans de 3,75 secondes, soit 540 images
+par animal. Le dessin natif 480 × 270 est agrandi quatre fois en
+1 920 × 1 080 au plus proche voisin. La tête, le corps, le pelage et le
+foulard de Miso reprennent la mascotte de l’accueil ; les drones, le Hind
+et le titre viennent des dessins du jeu. Les décors et les animations
+complémentaires sont dessinés en Canvas 2D sur cette même grille.
 
-| Temps | Plan et mouvement | Cues de la partition existante |
+Le montage [film.js](film.js) enchaîne les plans `opening`, `snacks`,
+`villain`, `raid`, `resolve` et `chase`.
+
+| Temps | Source | Action à l’image |
 |---|---|---|
-| 0–3,75 | Tokyo au crépuscule. Train, lanternes, oiseaux, pétales ; Miso sur le toit. | Clochettes et air de fête |
-| 3,75–7,50 | Le repas, Miso salue ses amis. Bol glissé sur le tapis, croquettes qui se posent. | Bol à 5,12 s |
-| 7,50–11,25 | Le vrai Hind du jeu, puis la souris dans son cockpit. Main anticipée puis bouton. | Appui à 9,10 s, rire à 9,52 s |
-| 11,25–15,00 | Les drones descendent. Pinces, prise du bol et ascension ; amis surpris. | Pince à 12,68 s, moteur montant |
-| 15,00–18,75 | Regard déterminé, réponse de Miso, préparation puis départ. | Aboiement/miaulement à 16,28 s |
-| 18,75–22,50 | Course sur les toits, saut, impulsion depuis le grelot, drone escorte en confettis ; le voleur emporte encore le bol. Titre. | Impulsion 19,94 s, confettis 20,57 s |
+| 0–3,75 s | [action.js — opening](action.js) | Miso entre en courant sur les toits de Tokyo. Le décor défile avec le train et un poteau de premier plan. Miso saute une bouche d’aération, atterrit et sort du cadre. |
+| 3,75–7,50 s | [friends.js — snacks](friends.js) | Arrivée en glissade avec le bol, freinage et lancer de croquettes. Le lapin suit les bouchées du regard et bondit ; le poussin bat des ailes. Miso saute à son tour pour attraper une croquette. |
+| 7,50–11,25 s | [film.js — villain / cockpit](film.js) | Le Hind approche, puis le plan passe au cockpit. MAUS tend la main, appuie sur le bouton et ricane ; le cadrage se rapproche de son visage. |
+| 11,25–15,00 s | [film.js — raid](film.js) | Deux drones arrivent au repas. Miso bondit pour intercepter le voleur, qui saisit puis soulève le bol. Un tir traverse la terrasse ; les amis réagissent et Miso repart pour un second saut. |
+| 15,00–18,75 s | [film.js — resolve](film.js) | Gros plan déterminé, puis course et esquive d’un tir en sautant. Le grelot charge une impulsion qui écarte le drone ; Miso poursuit sa course. |
+| 18,75–22,50 s | [action.js — chase](action.js) | Miso franchit l’espace entre deux toits, évite un tir et détruit le drone d’escorte avec une impulsion du grelot. Après l’atterrissage et le freinage, le Hind lui barre la route face à face. Le titre entre ; le drone porteur s’échappe avec le bol. |
 
-Un seul temps absolu pilote décor, personnages, caméra et effets. Les plans
-sont reproductibles indépendamment. La phase de course anime les quatre
-pattes, l'écharpe et la queue ; les clignements sont brefs et les expressions
-changent avec l'action. Aucun mouvement aléatoire non déterministe.
+La caméra, les déplacements, les poses et les effets sont calculés à partir
+du temps du plan. Le sol et l’ouverture entre les toits partagent la même
+horloge dans la poursuite. Lors du freinage final, leur défilement ralentit
+avec Miso avant le face-à-face.
 
-Les versions chien et chat gardent les dialogues FR/EN de l'interface et la
-commande pause/passer. La piste musicale originale de la version précédente
-est conservée et resynthétisée dans score.py ; seules les voix d'animaux déjà
-intégrées au jeu sont des extraits autorisés (crédits dans le README).
+Les versions chien et chat utilisent les textes FR/EN raccourcis de
+[story.js](../../story.js), synchronisés par le temps de la vidéo. La
+révision de lecture est `anime.trailer.v1` dans [game.js](../../game.js).
+Pause, passage du film et relecture depuis l’accueil restent disponibles.
+Les WebM utilisent les sous-titres du lecteur ; le MP4 autonome intègre
+les sous-titres français.
+
+La partition et les bruitages de [score.py](score.py) conservent le format
+de six séquences de 3,75 secondes à 128 BPM. Les aboiements et le miaulement
+réutilisent les extraits intégrés au jeu, crédités dans le README. Les
+prérequis et les commandes de contrôle, rendu et encodage sont décrits
+dans la section « Recréer le film et sa bande-son » du README.

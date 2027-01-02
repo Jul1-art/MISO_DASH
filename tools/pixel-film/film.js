@@ -6,6 +6,8 @@ import {mark} from '../../wordmark.js';
 import {background,festival,roofRun,roofGap} from './sets.js';
 import {miso,bunny,chick,bowl} from './cast.js';
 import {pilot} from './pilot.js';
+import {opening,chase} from './action.js';
+import {snacks} from './friends.js';
 
 // This is a pixel drawing, not a downsampled 3D render. Every camera and
 // sprite placement is resolved on the 480×270 drawing grid before export.
@@ -51,61 +53,33 @@ function garland(t){
   b(cord,x-3,y+3,6,2);b(cord,x-3,y+20,6,2);l('#ffcb78',x,y+22,x,y+25);
  }
 }
-function intro(t,cat){
- background(stage,t,{pan:t*3.4,mode:'opening'});
- // A few foreground lanterns and petals pass the city at different speeds.
- garland(t);
- const u=ease(t,0,3.75);
- for(let i=0;i<4;i++){
-  const x=130+((t*13+i*23)%290),y=78+i%2*9;
-  const flap=Math.round(Math.sin(t*7+i)*2);l('#67426a',x-4,y+flap,x,y+2);l('#67426a',x,y+2,x+4,y+flap);
+// The robbery is staged as a failed interception, not four held portraits.
+function raid(t,cat){
+ background(stage,t+cut,{pan:4+t*2,mode:'festival'});festival(stage,t+cut);
+ const first=clamp((t-.38)/1.05),second=clamp((t-2.53)/1.10);
+ const jump=4*first*(1-first)*41+4*second*(1-second)*34;
+ const x=154+29*ease(t,.38,1.0)+75*ease(t,1.50,3.75);
+ const panic=bell(t,.66,.26)+bell(t,1.87,.24);
+ shade(x,217,35-jump*.18);
+ miso(stage,x,217-jump,t+cut,{cat,scale:1.14,pose:jump>3?'jump':'run',expression:'surprise',face:-1,voice:.35+.4*panic});
+ // Friends duck away from the rotor wash, then follow the stolen dinner.
+ const bunnyHop=23*bell(t,.88,.25)+11*bell(t,2.16,.28);
+ bunny(stage,356+8*ease(t,.5,1.2),217-bunnyHop,t,{scale:1.08,shock:ease(t,.2,.6)});
+ chick(stage,287+17*ease(t,.4,1.1)+8*Math.sin(t*10),217-5*Math.abs(Math.sin(t*7)),t,{scale:1.05,shock:ease(t,.15,.5)});
+ const descend=1-ease(t,-.1,1.15),lift=ease(t,1.67,3.57),escape=ease(t,2.34,3.84),grab=ease(t,1.2,1.43);
+ const bx=228+168*escape,by=215-105*lift;
+ bowl(stage,bx,by,t,{scale:1.3});drone(bx,by-65-descend*119,t,2.6,grab);
+ const dx=410-91*ease(t,.9,2.7),dy=79+20*Math.sin(t*3);
+ drone(dx,dy,t+.7,1.65,.1);
+ // A warning bolt cuts the air after Miso's first leap. It passes over the
+ // terrace: the rabbit ducks and the dog immediately starts another jump.
+ if(t>1.82&&t<2.28){
+  const f=(t-1.82)/.46,px=mix(dx-10,28,f),py=mix(dy+8,157,f);
+  l(ink,px+19,py-2,px-4,py,5);l('#ff8d74',px+18,py-2,px-4,py,3);star(cream,px-4,py,3);
  }
- // Foreground balcony: a real support under the paws, with a near-plane
- // parapet and masonry instead of a mascot floating over the skyline.
- b(ink,294,232,186,38);b('#d77783',297,234,183,5);b('#ffd59c',297,232,183,2);
- b('#77394f',300,241,180,29);b('#b45e78',301,241,179,3);
- for(let row=0;row<3;row++)for(let i=0;i<7;i++){
-  const x=302+i*31-(row%2)*15,y=247+row*9;
-  b('#87435e',x,y,28,7);b('#a95670',x+1,y,26,1);
- }
- b(ink,294,206,186,3);b('#bb7b8f',295,206,185,1);
- for(let i=0;i<7;i++){b(ink,300+i*30,208,3,24);b('#b8788f',300+i*30,209,1,22);}
- // The little observer introduces the protagonist before the festival cut.
- shade(359,234,31);miso(stage,358,233,t,{cat,scale:.78,pose:'idle'});
- b('#211b3b9c',29,180,112,24);b(gold,29,180,2,24);
- stage.font='17px Pixel';stage.fillStyle=cream;stage.fillText('TOKYO',39,196);
- for(let i=0;i<4;i++)shine(31+i*23+u*5,68+i*6,1.3,t+i);
- return {};
-}
-function dinner(t,cat,raid=false){
- background(stage,t+cut,{pan:4,mode:'festival'});festival(stage,t+cut);
- const shock=raid?ease(t,.16,.65):0,turn=raid?ease(t,1.65,3.4):0;
- shade(122,217,35);shade(357,217,22);shade(285,217,14);
- miso(stage,125,217,t+cut,{cat,scale:1.23,pose:!raid&&t>.4&&t<1.3?'wave':'idle',expression:raid?'surprise':'happy',face:-1,voice:!raid?.42+.2*Math.sin(t*12):.55*shock});
- bunny(stage,356,217,t,{scale:1.08,shock});chick(stage,287,217,t,{scale:1.05,shock});
- if(!raid){
-  const moving=1-ease(t,.62,1.37),x=228-39*moving;
-  bowl(stage,x,215,t,{scale:1.3});
-  // Kibble settles at 5.12s, the existing score's dish cue.
-  for(let i=0;i<8;i++){
-   const age=t-(1.03+i*.035);
-   if(age>0&&age<.38){
-    const u=age/.38;const px=x-8+i*2,py=183-11*Math.sin(u*Math.PI)+16*u;
-    o('#772c36',px,py,2,2);b(i%2?'#ffb245':'#dc702b',px-1,py-1,3,2);
-   }
-  }
-  if(t>1.2&&t<1.95)particles(t-1.2,x,192,6);
-  return {};
- }
- const descend=1-ease(t,-.1,1.15),lift=ease(t,1.67,3.57),escape=ease(t,2.34,3.84),grab=ease(t,1.20,1.43);
- const x=228+168*escape,y=215-105*lift;
- bowl(stage,x,y,t,{scale:1.3});
- drone(x,y-65-descend*119,t,2.6,grab);
- drone(397-28*turn,76-descend*40-14*lift+Math.sin(t*5)*3,t+.7,1.6,.1);
- if(t>1.38&&t<1.8)particles(t-1.38,x,y-20,8);
- // A clean anticipation/close-up/release. Native pixel edges are preserved.
+ if(t>1.38&&t<1.8)particles(t-1.38,bx,by-20,8);
  const push=bell(t,1.5,.44);
- return {zoom:1+push*.36,cx:237,cy:184,shake:bell(t,1.45,.07)*1.3};
+ return {zoom:1+push*.28,cx:237+escape*34,cy:177-lift*13,shake:bell(t,1.45,.07)*1.3};
 }
 function cockpit(t){
  // New pixel cockpit keeps the exact playable mouse face and olive palette.
@@ -123,7 +97,7 @@ function cockpit(t){
  o(ink,233,195,60,58);o('#b43d58',233,191,55,53);o('#e85b5c',226,180,50,42);
  l(gold,229,170,229,215,2);o(ink,229,181,4);o(gold,228,180,3);b(cream,227,178,2,1);
  const laugh=t>2?Math.sin((t-2)*Math.PI*3)**2:0;
- pilot(stage,168,75-Math.round(laugh*4),t,t>2?'smirk':'rage',2.8);
+ pilot(stage,168,75-Math.round(laugh*4),t,t>2?(laugh>.45?'open':'smirk'):'rage',2.8);
  o(ink,174,196,16,11);o('#e8bbd1',174,194,13,9);
  const lift=(ease(t,.54,.74)-ease(t,1.39,1.6))*15,reach=ease(t,.54,1.28)-ease(t,1.83,2.3);
  const press=ease(t,1.30,1.60)-ease(t,1.72,2.0);
@@ -147,65 +121,51 @@ function cockpit(t){
 function villain(t){
  if(t<1.08){
   background(stage,t,{pan:20+t*6,night:.12});
-  stage.save();stage.translate(240-Math.round(t*5),128+Math.round(Math.sin(t*3)*2));stage.scale(2.3,2.3);
+  stage.save();stage.translate(Math.round(361-145*ease(t,0,1.08)),132-Math.round(t*13)+Math.round(Math.sin(t*8)*3));const approach=1.62+ease(t,0,1.08)*1.05;stage.scale(approach,approach);
   hind(stage,-17,0,t,false,false,'guard');stage.restore();
   return {};
  }
  cockpit(t);
  if(t<2)return {zoom:1.55,cx:325,cy:194};
- return {zoom:1+ease(t,2,2.4)*.09,cx:228,cy:148};
+ if(t>2.52)return {zoom:1.12+ease(t,2.52,3.75)*.43,cx:230,cy:129};
+ return {zoom:1.09,cx:228,cy:148};
 }
+// A rapid close-up leads into a complete rooftop dodge. The same exact
+// mascot geometry is re-posed every 1/12 second, on top of continuous travel.
 function resolve(t,cat){
- background(stage,t,{pan:9,mode:'festival'});festival(stage,t);
- const angry=ease(t,.23,.48),launch=ease(t,3.14,3.74),bark=bell(t,1.3,.13)+.7*bell(t,1.61,.11);
- shade(188+launch*78,217,37-launch*10);
- miso(stage,188+launch*78,217-10*launch,t,{cat,scale:1.58,expression:t<.25?'surprise':'determined',pose:launch>.14?'run':t>2.66?'ready':'idle',face:-1,voice:.25+bark*.68});
- if(t<1.08){
-  const flash=bell(t,.65,.12);shine(195,113,3*flash,t,gold);
-  return {zoom:1.65+angry*.12,cx:191,cy:117};
+ background(stage,t+15,{pan:35+t*72,mode:'run'});
+ // Start four seconds before the next gap so the dog has room to accelerate.
+ roofRun(stage,-4+t);
+ if(t<.48){
+  miso(stage,195,226,t,{cat,scale:1.4,expression:'determined',pose:'ready',face:-1,voice:.25});
+  return {zoom:1.88+ease(t,0,.48)*.12,cx:205,cy:122};
  }
- // Speed marks stay in the surrounding air and never cut over his face.
- for(let i=0;i<14;i++){
-  const y=51+i*13,x=(i%2?0:363)+Math.round(Math.sin(t*3+i)*2),len=19+i%4*9;
-  if((t+i*.12)%1.1<.48)l(i%3?'#ffe2a1':'#f9a2a3',x,y,x+len,y,1);
+ const enter=ease(t,.48,.92),spring=clamp((t-.98)/1.12),jump=4*spring*(1-spring)*47;
+ const x=118+enter*63+28*ease(t,2.4,3.75),ground=226-jump;
+ shade(x,226,35-jump*.18);
+ miso(stage,x,ground,t+18,{cat,pose:jump>3?'jump':'run',expression:'determined',scale:1.12,face:-1,voice:.18+.78*bell(t,1.30,.13)+.4*bell(t,1.61,.1)});
+ const dx=358-28*Math.sin(t*2),dy=118+8*Math.sin(t*4);
+ if(t<1.86)drone(dx,dy,t,2.1,.2);
+ if(t>.62&&t<1.20){
+  const u=(t-.62)/.58,px=mix(dx-12,61,u),py=mix(dy+9,195,u);
+  l(ink,px+18,py,px-4,py,5);l('#ff9c83',px+18,py,px-4,py,3);star(cream,px-4,py,2);
  }
- return {};
+ // A bark at16.28s charges the bell; its short pulse knocks aside the drone.
+ const charge=bell(t,1.3,.14);
+ if(charge>.02){star(mint,x+24,ground-67,Math.round(charge*8));star(cream,x+24,ground-67,Math.round(charge*3));}
+ if(t>1.35&&t<1.86){
+  const u=(t-1.35)/.51,px=mix(x+25,dx,u),py=mix(ground-68,dy,u);
+  l('#125473',px-16,py,px,py,5);l(mint,px-15,py-1,px,py-1,3);star(cream,px,py,3);
+ }
+ if(t>=1.86&&t<2.38){
+  const u=(t-1.86)/.52;drone(dx+u*146,dy-u*89+20*u*u,t*2,2.1*(1-u*.25),0);
+  particles(t-1.86,dx,dy,14);
+ }
+ // Foreground struts create parallax without hiding the actor's face.
+ for(let i=0;i<3;i++){const px=480-((t*157+i*179)%660);if(px<40||px>320)b('#31243f',px,245,8,25);}
+ return {zoom:1.05,cx:240+10*Math.sin(t),cy:142,shake:bell(t,1.86,.09)*1.4};
 }
-function run(t,cat){
- background(stage,t,{pan:20+t*34,mode:'run'});roofRun(stage,t);
- const u=clamp((t-.57)/1.49),arc=4*u*(1-u),y=226-66*arc;
- // A smear is drawn as a small pixel streak, never a soft afterimage.
- if(t>.4&&t<2.1){for(let i=0;i<5;i++)b(i%2?'#ffe2a1':'#ffb06a',52+i*12,y-15-i*9,16+i*3,1)}
- // Shadows fall onto the roof, never onto empty air above the alley.
- const gap=roofGap(t);stage.save();stage.beginPath();
- stage.rect(0,0,Math.max(0,Math.min(480,gap.left)),270);
- const right=Math.max(0,Math.min(480,gap.right));stage.rect(right,0,480-right,270);
- stage.clip();shade(184,226,37-arc*14);stage.restore();
- // The carrier gets away with dinner; the following game is its pursuit.
- // Miso zaps the escort below, keeping the stolen bowl visibly distinct.
- const carrierX=386+t*34,carrierY=96+Math.round(Math.sin(t*4)*3);
- bowl(stage,carrierX,carrierY,t,{scale:.54});drone(carrierX,carrierY-45,t+.4,1.5,1);
- miso(stage,186,y,t,{cat,pose:arc>.15?'jump':'run',expression:'determined',scale:1.14,face:-1,voice:.18+.45*bell(t,1.2,.08)});
- const dx=358-t*6,dy=113+Math.sin(t*3)*6;
- if(t<1.82)drone(dx,dy,t,2.1,.2);
- // 19.94s: the scarf bell glows; an EMP disables the escort without gore.
- const charge=bell(t,1.17,.13);
- if(charge>.03){star(mint,208,y-67,Math.round(charge*8));star(cream,208,y-67,Math.round(charge*3))}
- if(t>1.18&&t<1.82){
-  const f=clamp((t-1.18)/.64),px=mix(211,dx,f),py=mix(y-68,dy,f);
-  l('#125473',px-15,py,px,py,5);l(mint,px-15,py-1,px,py-1,3);b(cream,px-7,py-1,9,2);
-  star(mint,px+1,py,4);star(cream,px+1,py,2);
- }
- if(t>=1.82&&t<2.6)particles(t-1.82,347,110,25);
- const title=ease(t,2.77,3.46);
- if(title>0){
-  // The authentic title lockup uses the same pixel glyphs as the menu.
-  stage.drawImage(logo,Math.round(281+(1-title)*207),32,189,36);
-  for(let i=0;i<3;i++)shine(320+i*49,79,1.5,t+i);
- }
- return {};
-}
-const shots=[intro,dinner,villain,(t,cat)=>dinner(t,cat,true),resolve,run];
+const shots=[(t,cat)=>opening(stage,t,cat),(t,cat)=>snacks(stage,t,cat),villain,raid,resolve,(t,cat)=>chase(stage,t,cat)];
 window.renderFrame=(time,cat=false)=>{
  const t=Math.max(0,Math.min(22.499,time)),index=Math.min(5,Math.floor(t/cut)),local=t-index*cut;
  stage.setTransform(1,0,0,1,0,0);stage.globalAlpha=1;stage.imageSmoothingEnabled=false;

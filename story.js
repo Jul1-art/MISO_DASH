@@ -5,12 +5,12 @@ import { t } from './i18n.js';
 const cut = 3.75;
 function script() {
   return [
-    ['Tokyo', t('Ce soir, c’est la fête des lanternes !', 'Tonight is the lantern festival!')],
-    ['Miso', t('À table, les amis ! J’ai préparé vos croquettes préférées !', 'Dinner’s ready, friends! I made your favorite kibble!')],
-    ['MAUS', t('Mes drones, rapportez-moi le bol ! Hi hi hi !', 'Drones, bring me that bowl! Hee hee hee!')],
-    [t('Mochi le lapin', 'Mochi the bunny'), t('Oh non, Miso ! Ils emportent notre dîner !', 'Oh no, Miso! They’re taking our dinner!')],
-    ['Miso', t('Je vais griller leurs circuits et défier MAUS !', 'I’ll zap those drones and take on MAUS!')],
-    ['Miso', t('Gardez-moi une place ! Je ramène les croquettes !', 'Save me a seat! I’ll bring the kibble back!')]
+    ['Tokyo', t('Une fête. Des amis. Un festin.', 'A festival. Friends. A feast.')],
+    ['Miso', t('La soirée s’annonce parfaite…', 'The perfect night begins…')],
+    ['MAUS', t('Jusqu’à l’arrivée d’un invité surprise.', 'Until an unexpected guest drops in.')],
+    [t('Mochi le lapin', 'Mochi the bunny'), t('Hé ! Rendez les croquettes !', 'Hey! Bring our kibble back!')],
+    ['Miso', t('Pas touche à mes amis !', 'Leave my friends alone!')],
+    ['Miso', t('Vingt villes. Un dîner à sauver.', 'Twenty cities. One dinner to save.')]
   ];
 }
 

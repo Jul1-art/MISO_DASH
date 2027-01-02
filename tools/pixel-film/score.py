@@ -300,6 +300,22 @@ def dash():
         wood(20.63+j*.04,-29-j,-.3+.142*j,911+j*142)
     swell(21.55,1.11,-25,241,5910,(-.56,.58),.71)
 
+# Extra quiet, synchronous foley for the action cut. These events follow the
+# re-blocked travel, brake, dodge and reply; the original musical bars stay put.
+def trailer_foley():
+    swell(.03,.70,-34,340,4500,(-.72,.54),.52)
+    for at in [1.00,1.15,1.31,1.44,2.67,2.83,3.0,3.17,3.34,3.5,3.96,4.11,4.27]:
+        wood(at,-36,.04,680)
+    swell(4.17,.42,-32,390,4200,(-.32,.05),.35)
+    for at,n,p in [(5.91,83,.14),(6.01,86,.43),(6.51,81,-.28)]:
+        bell(at,n,-33,p,True)
+    swell(13.04,.44,-29,580,6400,(.57,-.57),.26)
+    swell(15.48,.41,-31,300,4800,(-.6,.4),.34)
+    swell(15.63,.56,-29,540,6700,(.58,-.54),.24)
+    bend(16.35,.49,-27,[1230,960,547,332],(-.20,.52),.18)
+    hit(16.86,-25,143,.45,1.1)
+    swell(21.12,1.13,-29,170,3200,(.74,-.19),.84)
+
 def pet(cat):
     # Existing game samples, not remote fetches. CC0 recording credits in
     # bark.js (cribbler) and meow.js (Sadiquecat). Same pitch as first pet.
@@ -352,7 +368,7 @@ def master(x):
     return x
 
 def render():
-    score();festival();cockpit();robbery();dash()
+    score();festival();cockpit();robbery();dash();trailer_foley()
     ir=impulse();t=times(DURATION)
     # Carve a space in the orchestra for the switch, the laugh, the clamp,
     # Miso's voice, and the two hits of the final shot.
