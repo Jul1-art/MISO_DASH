@@ -1,6 +1,6 @@
 """Miso's two model sheets and pose controls. Angles in radians."""
 from shapes import *
-from math import exp
+from math import exp,atan2
 ink='281935';cream='fff4d8';milk='fffdeb';peach='f8c6a4';rose='ff9289'
 fur='ffad3a';shine='ffe081';half='ec732c';dark='b33a31';deep='772c36'
 teal='119e99';shade='125473';mint='41e1bb';lime='bcffcd'
@@ -11,21 +11,32 @@ def eyes(cat,t,angry,blink,gaze):
             if blink>.83:
                 bead(ink,[(s*x,y,.57) for x,y in [(-1.74,-.42),(-.85,.26),(0,.58),(.95,.32),(1.8,-.36)]],[.11,.24,.28,.24,.08]);continue
             with rig((0,0,0),s=(1,1-.88*blink,1)):
-                ball(ink,(0,.06,.08),(2.04,2.52,.68))
+                ball(ink,(0,.06,.08),(2.015,2.49,.68))
                 ball(cream,(0,-.14,.175),(1.88,2.34,.66))
                 with rig((gaze*1.15,.03,.6)):
                     ball(ink,(0,0,0),(1.72,2.22,.58))
                     ball('278987' if cat else '91402a',(0,-.79,.33),(1.52,1.27,.33))
                     ball('7efacd' if cat else 'ffad40',(0,-1.35,.46),(1.14,.51,.24),.18)
                     ball('21182e',(0,.45,.55),(1.04 if cat else 1.31,1.54,.3))
-                    ball(milk,(-.63,.95,.81),(.596,.72,.18),.38)
-                    ball('ffffff',(.86,-.64,.79),.27,.26)
-                    ball('fff0ad',(-.73,-1.21,.75),.12,.21)
-                    ball('ffffff',(.26,1.34,.77),.145,.22)
-                bead(ink,[(s*x,y,z) for x,y,z in [(-1.95,.7,.26),(-1.27,1.97,.36),(-.64,2.37,.32),(.22,2.49,.34),(1.05,2.26,.26),(1.83,1.62,.22),(2.39,1.57,0)]],[.04,.2,.23,.24,.24,.22,.008])
-                if cat:rod(ink,(1.6*s,1.2,.24),(2.48*s,1.36,.08),.23,.01)
+                    ball(milk,(-.63,.95,.79),(.56,.67,.14),.38)
+                    ball('ffffff',(.86,-.64,.79),.22,.26)
+                bead(ink,[(s*x,y,z) for x,y,z in [(-1.95,.7,.26),(-1.27,1.97,.36),(-.64,2.37,.32),(.22,2.49,.34),(1.05,2.26,.26),(1.83,1.62,.22),(2.39,1.57,0)]],[.035,.14,.17,.18,.17,.15,.008])
+                if cat:rod(ink,(1.6*s,1.2,.24),(2.48*s,1.36,.08),.16,.01)
+                if angry>.015:
+                    # This curved skin surface physically covers iris and glints.
+                    edge=[];top=[]
+                    for i in range(25):
+                        x=-2.055+4.11*i/24
+                        roof=.06+2.53*sqrt(max(0,1-(x/2.055)**2))
+                        cut=min(roof,.49+s*.43*x+.14*(x/2.055)**2)
+                        y=roof+(cut-roof)*angry
+                        edge.append((x,y,1.82-.13*(x/2.055)**2))
+                        top.append((x,roof+.11,1.82-.13*(x/2.055)**2))
+                    for i in range(24):
+                        face(fur,[edge[i],edge[i+1],top[i+1],top[i]])
+                    bead(ink,edge,[.025]+[.105+.025*angry]*23+[.025])
         with rig((s*3.56,3.65-.83*angry,5.69),rot=(-.42,s*.34,s*(angry*.57-.15))):
-            bead(deep if angry>.35 else cream,[(-1.62,.02,0),(-.77,.26,.25),(0,.28,.29),(.78,.22,.24),(1.56,0,0)],[.08,.305,.34,.32,.059])
+            bead(deep if angry>.35 else cream,[(-1.62,.02,0),(-.77,.26,.25),(0,.28,.29),(.78,.22,.24),(1.56,0,0)],[.05,.19,.23,.21,.035])
 
 def ears(cat,flap):
     for s in (-1,1):
@@ -54,7 +65,19 @@ def head(cat,t,blink,angry,mouth,gaze,flap):
         for j in [-1,0,1]:
             bead(dark,[(x*j,y,z) for x,y,z in [(2.78,7.8,1.1),(2.79,6.69,3.6-.28*j*j),(2.43,4.4+.46*abs(j),6.04-.39*abs(j))]],[.03,.69,.04])
     else:
-        bead(cream,[(0,y,z) for y,z in [(-2.2,4.71),(0,5.9),(2.57,5.39),(4.6,4.67),(5.52,4.33),(6.76,4.08)]],[2.5,1.68,1.71,1.39,.99,.085])
+        # The blaze follows the head surface instead of floating as beads.
+        rows=[]
+        for i in range(27):
+            u=i/26;y=-2.2+8.96*u
+            width=(1.68+.22*sin(u*pi*2))*(1-u**5)+.055
+            row=[]
+            for j in range(11):
+                x=width*(2*j/10-1)
+                z=7.05*sqrt(max(.001,1-(x/9.25)**2-(y/8.27)**2))+.045
+                row.append((x,y,z))
+            rows.append(row)
+        for a,b in zip(rows[:-1],rows[1:]):
+            for j in range(10):face(cream,[a[j],a[j+1],b[j+1],b[j]])
     ball(cream,(0,-4.22,2.23),(7.82,3.74,4.69))
     for s in [-1,1]:
         ball(cream,(s*4.52,-2.99,3.62),(4.28,2.93,2.98))
@@ -98,30 +121,101 @@ def scarf(t,wind):
         ball('fff387',(-.56,.4,1.27),(.56,.58,.19),.44)
         ball(ink,(.04,-.52,1.38),(.29,.29,.1));rod(ink,(.04,-.59,1.38),(.04,-1.48,.67),.086)
 
-def body(t,cat,run,jump,wave):
-    phase=t*16.8
-    ball(fur,(0,6,-1),(5.34,5.58-run,6+run*3.4))
-    ball(cream,(0,5.89,2.95),(4.5,4.76,3.03))
-    with rig((0,5,-5.86),rot=(0,-.69+.3*sin(6*t)+run*.6,.03)):
-        pts=[(0,0,0),(0,-.26+run*1.88,-3.3),(0,.08+run*2.7,-6.54),(0,1.48+run*2.74,-8.99),(0,4+run,-10.57),(0,6.33+.69*sin(9*t),-10.99-2*run),(0,8.04+.73*sin(7*t),-9.75-6*run)]
-        widths=[.94,1.6,2.29,2.7,2.57,2.04,.88] if not cat else [1.02,1.28,1.26,1.2,1.28,1.28,1.13]
-        bead(fur,pts[:5],widths[:5]);bead(cream,pts[4:],[widths[4]+.02,*widths[5:]])
-    for s in [-1,1]:
-        for k in [-1,1]:
-            cycle=phase+s*.91+(pi if k<0 else 0)
-            w=wave if (s==1 and k==1) else 0
-            swing=(sin(cycle)*1.13*run*(1-jump)+k*jump*1.02)+w*1.77
-            with rig((s*(2.98 if k<0 else 2.38),6.26-.53*run,3*k-1+run*k*3.64),rot=(-swing,0,.06*s+w*.41)):
-                ball(half if k<0 else fur,(0,-1.64,0),(2.54 if k<0 else 1.8,3.57,2.46 if k<0 else 1.94))
-                ball(cream,(0,-4.69,.58),(1.99,1.59,2.44))
-                for i in (-.72,.66):bead(peach,[(i,-4.9,2.97),(i,-5.74,2.31),(i,-6.12,1.36)],.068)
-                if w>.6:
-                    ball(rose,(0,-6.17,.52),(.81,.25,.74))
-                    for j in [-1,0,1]:ball(rose,(j*.85,-5.98,1.72-abs(j)*.32),(.32,.21,.39))
+def _mix(a,b,u):
+    return tuple(x+(y-x)*u for x,y in zip(a,b))
+
+def _muscle(c,a,b,width,depth,fullness=.57):
+    # Overlapping ellipsoids give anatomical volumes, without tube sections.
+    d=np.subtract(b,a);length=float(np.linalg.norm(d))
+    with rig(_mix(a,b,.46),rot=(atan2(d[2],sqrt(d[0]*d[0]+d[1]*d[1])),0,atan2(-d[0],d[1]))):
+        ball(c,(0,0,0),(width,length*fullness,depth))
+
+def _joint(hip,foot,rear):
+    # These two bones retain their length throughout the stride.
+    axis=np.subtract(foot,hip);distance=float(np.linalg.norm(axis))
+    distance=max(.001,min(8.399,distance));axis=axis/max(float(np.linalg.norm(axis)),.001)
+    reach=(4.25**2-4.15**2+distance**2)/(2*distance)
+    bend=np.array((0.,0.,1. if rear else -1.))
+    bend-=axis*np.dot(bend,axis)
+    if np.linalg.norm(bend)<.001:bend=np.array((1.,0.,0.))
+    bend/=np.linalg.norm(bend)
+    return tuple(np.array(hip)+axis*reach+bend*sqrt(max(0,4.25**2-reach**2)))
+
+def _stride(t,phase):
+    u=(t*2.67+phase)%1.
+    if u<.46:
+        return 3.6-7.2*u/.46,.8,0.
+    u=(u-.46)/.54
+    ease=u*u*(3-2*u)
+    return -3.6+7.2*ease,.8+3.5*sin(pi*u)**1.3,sin(pi*u)
+
+def _tail(t,cat,run):
+    # Swept sections form one softly tapering tail, with a delayed tip.
+    rings=[];count=27;sides=18
+    for i in range(count):
+        u=i/(count-1)
+        lag=t*(4.4+run*2.4)-2.35*u
+        x=-1.2*u+(1.25+1.55*run)*sin(lag)*sin(pi*u*.5)
+        y=6.2+(2.3+1.1*run)*u+5.8*u*u-3*u*u*u
+        z=-6.2-12.4*u+2.8*u*u*u
+        centre=np.array((x,y,z))
+        tangent=np.array((-.7,2.3+1.1*run+11.6*u-9*u*u,-12.4+8.4*u*u))
+        tangent/=np.linalg.norm(tangent)
+        right=np.cross((0.,1.,0.),tangent);right/=np.linalg.norm(right)
+        up=np.cross(tangent,right)
+        radius=(.88*(1-u)+1.7*sin(pi*u)**.8+.07) if not cat else (.85-.31*u)*sin(pi*(.12+.88*u))**.24+.05
+        rings.append([tuple(centre+radius*(cos(j*2*pi/sides)*right+sin(j*2*pi/sides)*up)) for j in range(sides)])
+    for i in range(count-1):
+        color=cream if i/(count-1)>.66 else fur
+        for j in range(sides):
+            n=(j+1)%sides
+            face(color,[rings[i][j],rings[i+1][j],rings[i+1][n],rings[i][n]])
+    ball(cream,rings[-1][0],.09)
+
+def body(t,cat,run,jump,wave,bounce=0):
+    # Rib cage, chest and haunches overlap into a continuous body.
+    ball(fur,(0,6.9,-.6),(4.68,4.65,7.35+run*.65))
+    ball(half,(0,6.18,-5.25),(4.27,4.2,3.63))
+    ball(fur,(0,7.55,3.9),(4.35,4.88,3.72))
+    ball(cream,(0,7.25,5.28),(3.6,4.14,2.45))
+    ball(cream,(0,4.7,1.3),(3.74,2.81,4.32))
+    ball(fur,(0,10.49,2.2+run*1.3),(3.78,3.94,3.37))
+    _tail(t,cat,run)
+    for side in (-1,1):
+        for rear in (True,False):
+            hip=(side*(3.05 if rear else 2.68),6.5,-5.9 if rear else 5.2)
+            phase=(.5 if side<0 else 0)+(.5 if rear else 0)
+            dz,lift,flight=_stride(t,phase)
+            idle=(hip[0]+side*.1,.8,hip[2]+(-.38 if rear else .65))
+            step=(hip[0]+side*.1,lift,hip[2]+dz)
+            foot=_mix(idle,step,run)
+            tuck=(hip[0]+side*.15,3.75 if rear else 3.15,hip[2]+(-2.8 if rear else 2.7))
+            foot=_mix(foot,tuck,jump)
+            w=wave if side==1 and not rear else 0
+            foot=_mix(foot,(hip[0]+4.65,12.2,hip[2]+3.05),w)
+            # Undo body translation at the paw: stance y=.8, sole y=0.
+            foot=(foot[0],foot[1]-bounce,foot[2])
+            knee=_joint(hip,foot,rear)
+            ball(half if rear else fur,hip,(1.76 if rear else 1.42,2.18 if rear else 1.82,1.9 if rear else 1.58))
+            _muscle(half if rear else fur,hip,knee,1.63 if rear else 1.25,1.74 if rear else 1.31)
+            ball(fur,knee,(1.23 if rear else 1.03,1.24,1.19))
+            _muscle(fur,knee,foot,1.03 if rear else .94,1.10,.58)
+            ball(cream,_mix(knee,foot,.88),(1.12,1.17,1.21))
+            pitch=run*(1-jump)*flight*.28-w*1.48
+            with rig(foot,rot=(pitch,0,side*.025*(1-w))):
+                ball(cream,(0,0,.37),(1.51,.8,1.93))
+                for x in (-.51,.51):
+                    bead(peach,[(x,.30,2.14),(x,.53,1.89),(x,.63,1.49)],[.035,.047,.018])
+                if w>.18:
+                    ball(rose,(0,-.78,.13),(.74,.095,.72))
+                    for j in (-1,0,1):ball(rose,(j*.79,-.72,1.28-abs(j)*.19),(.29,.10,.32))
+
 def pup(t,cat=False,run=0,jump=0,wave=0,look=(0,0,0),blink=0,angry=0,mouth=.64,gaze=0):
-    bounce=.31*sin(t*4.8)+run*(-.24-.86*cos(t*33.6))
-    with rig((0,run*bounce,0)):
-        body(t,cat,run,jump,wave)
-        scarf(t,run)
-        with rig((0,17.03+bounce*.63-4.32*run,1.62+run*6.21),rot=(look[0]+.04*sin(5*t),look[1],look[2]+.021*cos(4*t))):
-            head(cat,t,blink,angry,mouth,gaze,.048*sin(5*t)+run*(.39+.19*cos(16.8*t)))
+    run=max(0,min(1,run));jump=max(0,min(1,jump));wave=max(0,min(1,wave))
+    bounce=(.11*sin(t*4.8)*(1-run)+run*(-.15+.43*cos(t*2*pi*2.67*2)))*(1-jump)
+    with rig((0,bounce,0)):
+        body(t,cat,run,jump,wave,bounce)
+        with rig((0,-.15*run,1.1*run)):
+            scarf(t,run)
+        with rig((0,16.55-2.6*run,1.62+run*4.8),rot=(look[0]+.035*sin(5*t)-run*.055,look[1],look[2]+.018*cos(4*t))):
+            head(cat,t,blink,angry,mouth,gaze,.043*sin(5*t)+run*(.24+.14*cos(t*2*pi*2.67)))

@@ -1,4 +1,7 @@
-rushes/
-*.png
-*.wav
 __pycache__/
+libs/
+rushes/
+review/
+*.png
+sound/*.wav
+sound/*.json

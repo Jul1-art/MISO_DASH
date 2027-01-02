@@ -35,7 +35,8 @@ async function prepareReplay(page, firstSeed) {
   const stride = 2654435769;
   await page.addInitScript(initial => {
     if (location.origin !== 'http://miso.test') return;
-    localStorage.setItem('miso.anime','seen');
+    // Rehearsals start directly in the course, including after a film revision.
+    localStorage.setItem('miso.anime.v2','seen');
     const draw = crypto.getRandomValues.bind(crypto);
     crypto.getRandomValues = array => {
       if (!(array instanceof Uint32Array) || array.length !== 1) return draw(array);

@@ -6,6 +6,7 @@ from drone import drone
 from friends import rabbit,chick,bowl
 from render import Renderer
 from random import Random
+import numpy as np
 
 def ramp(x,a,b):
     u=max(0,min(1,(x-a)/(b-a)))
@@ -45,10 +46,11 @@ def dusk(t,cat):
         for y in [3,6]:
             box('783644',(x,y,0),(12,.81,1.1))
             for j in [-1,1]:rod('432539',(x+j*4.5,y,0),(x+j*4.5,y+1.49,0),.41)
-    return dict(eye=(p,10-5*u,88),aim=(p*.86,7-3*u,0),span=53-u*7,zoom=.91-.15*u,offset=(.081-u*.15,.038-u*.088),flare=1.82+sin(3*t),focus=78,aperture=.18,roll=.048-.067*u)
+    return dict(eye=(p,10-5*u,88),aim=(p*.86,7-3*u,0),span=53-u*7,zoom=.91-.15*u,offset=(.081-u*.15,.038-u*.088),flare=.8+.12*sin(t*.7),focus=78,aperture=.18,roll=.048-.067*u)
 
 def shadow(x,z,w,h):
-    for i,c in enumerate(['913b40','692c40']):ball(c,(x+.23,.064+i*.02,z),(w-i*.91,.026,h-i*.76))
+    # A contact patch supplements the real directional shadow under fur.
+    ball('783e47',(x,.018,z),(w*.76,.012,h*.73))
 def banquet(t,cat,raid=False):
     m=t+3.75*raid
     matsuri(m);rnd=Random(42)
@@ -62,7 +64,7 @@ def banquet(t,cat,raid=False):
     with rig((16.44,0,-.5),rot=(0,-.54+.55*turn,0)):rabbit(m,shock)
     with rig((8.33,0,4),rot=(0,-.55+turn*.92,0)):chick(m,shock)
     if not raid:
-        drop=1-ramp(t,.65,1.36);x=-2.49*drop;y=2.1*drop+.39*bell(t,1.48,.07)
+        drop=1-ramp(t,.65,1.36);x=-4.8*drop;y=.12*bell(t,1.48,.07)
         with rig((x,y,5),rot=(0,.09*t,drop*.13)):bowl(t)
         for j in range(10):
             begin=1.11+.035*j
@@ -87,6 +89,16 @@ def banquet(t,cat,raid=False):
     push=bell(t,1.48,.58);shake=bell(t,1.48,.11)
     return dict(eye=(7-14*turn,19-3*push+turn*17,82),aim=(x*.83,10.87-5.5*push+y*.88,3),span=37-13*push+5*turn,zoom=.88-.16*push,offset=(.043*turn,.074*lift),roll=-.095+.21*turn+.05*shake*sin(t*92),flash=.28*shake,flare=1.34)
 def heist(t,cat):
+    # Establish MAUS' aircraft before the switch insert and the laugh.
+    # It shares the tandem canopy and olive palette of the playable boss.
+    if t<1.08:
+        from helicopter import hind
+        u=ramp(t,-.25,1.35)
+        with rig((5-10*u,.8*sin(t*3),0),rot=(.02,-.12+.12*u,-.025+.05*u)):
+            hind(t)
+        return dict(eye=(48-6*u,20+u*3,84),aim=(-3+2*u,1.7,0),span=45-4*u,
+                    zoom=.89-.04*u,offset=(.05-.03*u,.02),roll=-.03+.04*u,
+                    flare=.7,focus=95,aperture=.026)
     cockpit(t)
     tilt=sin(t*.91);hit=bell(t,1.61,.067)
     if 1.08<=t<2:
@@ -104,7 +116,7 @@ def vow(t,cat):
     resolve=ramp(t,.25,.49);spark=bell(t,.65,.18);surge=ramp(t,3.35,3.89)
     angle=.18+.16*resolve+pivot*.81;h=17.03-2.52*crouch+1.4*bark
     with rig((-16+22*surge,h-17.03,1),rot=(0,angle,0)):
-        pup(t,cat,look=(-.18+.26*resolve-.29*bark+.14*crouch,.1,.083-.16*resolve),blink=bell(t,.33,.082),angry=resolve,mouth=.17+.79*bark if t<1.99 else .16,gaze=.03+.22*pivot)
+        pup(t,cat,look=(-.18+.26*resolve-.29*bark+.14*crouch,.1,.083-.16*resolve),blink=bell(t,.33,.082),angry=resolve*.76,mouth=.17+.79*bark if t<1.99 else .16,gaze=.03+.22*pivot)
     if t<1.11:
         # optical flare travelling over the amber iris
         star(-18.09+(t-.51)*11.1,18.41,12.54,1.18*spark,'fff8c2',t*1.74)
@@ -122,16 +134,24 @@ def dash(t,cat):
     end=ramp(t,2.55,3.74);fire=bell(t,1.19,.09);pop=bell(t,1.86,.14)
     if t<.69 or t>1.97:shadow(0,0,8-arc*3,4)
     with rig((0,y,0),rot=((rise-.5)*arc*.72,1.36-.21*end,(.5-rise)*arc*.47)):
-        pup(t,cat,run=1,jump=jump,angry=1,look=(-.068-.16*fire,-.19-.44*end,-.037),mouth=.19+.63*fire+.63*end,gaze=.11)
+        pup(t,cat,run=1,jump=jump,angry=.76,look=(-.068-.16*fire,-.19-.44*end,-.037),mouth=.19+.63*fire+.63*end,gaze=.11)
     # Trailing drone breaks formation, ahead of Miso's EMP shot.
     dx,dy,dz=32.2-2.18*t,22.42+2.54*sin(t*4)+.69*t/1.82,3.7
     if t<1.82:
         with rig((dx,dy,dz),rot=(0,-.69+t*.21,.2*cos(t*4)),s=.68):drone(t,1)
+    # A charged bell casts an EMP pulse rather than firing from the mouth.
+    charge=bell(t,1.12,.145)
+    if charge>.018:
+        with rig((6.7,y+8.6,1.4)):
+            star(0,0,2,3.1*charge,'d8fff4',t*2)
+            for j in range(12):
+                a=j*pi/6+t*2
+                ball('9affdf',(2.8*cos(a),2.8*sin(a),1),.16*charge,1.2)
     if 1.035<t<1.82:
-        v=max(0,(t-1.18)/.64)
-        pos=(15*(1-v)+v*dx, (y+10.73+3*arc)*(1-v)+v*dy,6-v*2.3)
+        v=max(0,min(1,(t-1.18)/.64))
+        pos=(6.7*(1-v)+v*dx, (y+8.6)*(1-v)+v*dy,1.4*(1-v)+v*dz)
         with rig(pos,rot=(0,0,-.29)):
-            ball('19efff',(0,0,0),(3.3,2,2),1.17);ball('e0fffe',(.6,0,.87),(2.83,1.61,1.6),1.87)
+            ball('19dacb',(0,0,0),(2.4,1.42,1.42),.9);ball('e0ffde',(.4,0,.67),(1.8,1.1,1.1),1.25)
             star(0,0,1.6,4.4*fire,'ddffff',.83)
             for i in range(6):
                 a=i*1.06+t*7
@@ -146,17 +166,18 @@ def dash(t,cat):
                 else:
                     ball('fcf1da',(x*l*.51,y*l*.51,0),4*(1-u),.2)
             star(0,0,3,7.2*pop,'fcffe4',.15)
-    return dict(eye=(20+end*36,11+arc*20,93),aim=(5+7*arc,11.69+arc*11.51+1.21*end,1),span=42+6*arc-15.5*end,roll=.04+.091*arc-.21*end,zoom=.86-.068*end,offset=(-.09+.016*t,arc*.083),speed=.51+.4*end,flash=.186*pop+.092*fire+.57*ramp(t,3.61,3.81),aperture=.046,flare=1.24+end)
+    return dict(eye=(20+end*36,11+arc*20,93),aim=(5+7*arc,11.69+arc*11.51+1.21*end,1),span=44+6*arc-5*end,roll=.04+.091*arc-.21*end,zoom=.86-.068*end,offset=(-.09+.016*t,arc*.083),speed=.51+.4*end,flash=.13*pop+.04*fire+.26*ramp(t,3.61,3.86),aperture=.046,flare=1.24+end)
 
 shots=(dusk,banquet,heist,lambda t,cat:banquet(t,cat,True),vow,dash)
-def make(animals=('dog','cat')):
+def make(animals=('dog','cat'),shot_numbers=range(6)):
     from pathlib import Path
     import time
     # Keep lossless RGB frames locally for the two codec passes. Opening and
     # cockpit are shared; identical imagery is only painted once.
     folder=Path('rushes');folder.mkdir(exist_ok=True)
     painter=Renderer(1920,1080,1.25);start=time.monotonic()
-    for i,shot in enumerate(shots):
+    for i in shot_numbers:
+        shot=shots[i]
         for name in animals:
             path=folder/(name+str(i)+'.rgb')
             if path.exists() and path.stat().st_size==90*1920*1080*3:continue
@@ -166,7 +187,14 @@ def make(animals=('dog','cat')):
             with open(path,'wb') as f:
                 for j in range(90):
                     reset();camera=shot(j/24,name=='cat')
+                    # Absolute shutter samples keep isolated frames deterministic.
+                    camera['time']=i*3.75+j/24
                     img=painter.draw(**camera)
+                    if i in (3,5):
+                        reset();camera=shot(min(3.749,j/24+1/72),name=='cat')
+                        camera['time']=i*3.75+j/24+1/72
+                        other=painter.draw(**camera)
+                        img=__import__('PIL.Image',fromlist=['Image']).blend(img,other,.5)
                     f.write(img.tobytes())
             print(name,i+1,round(time.monotonic()-start,2),flush=True)
 

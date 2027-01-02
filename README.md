@@ -10,9 +10,9 @@ C’est la fête des lanternes à Tokyo. Miso a préparé un dîner pour ses ami
 
 ![Miso, le lapin et le poussin réunis devant le festin, au coucher du soleil à Tokyo](docs/screenshots/festin.png)
 
-[Regarder la film en français (MP4, 1080p)](intro.mp4)
+[Regarder le film en français (MP4, 1080p)](intro.mp4)
 
-Ce **court métrage animé de 22,5 secondes** existe en deux versions : Miso chien ou Miso chat. Dans le jeu, les répliques suivent la langue choisie, français ou anglais. Le film démarre avant ta première course. La **pellicule** en haut de l’accueil permet de la revoir. Appuie sur **Espace** pour mettre en pause ou sur **Échap** pour passer. Le chrono attend la fin du film.
+Ce **court métrage animé de 22,5 secondes** existe en deux versions **1080p** : Miso chien ou Miso chat. Le ciel et Tokyo sont peints par le générateur ; les personnages et le Hind sont rendus en 3D, avec ombres douces, queue animée et pattes articulées. L’impulsion part du grelot de Miso. Dans le jeu, les sous-titres suivent la langue choisie, français ou anglais, et les commandes restent discrètes au-dessus de l’image. Le film démarre avant ta première course ; cette nouvelle version est aussi proposée une fois aux joueurs qui avaient déjà vu le prologue précédent, sans toucher à leur progression. La **pellicule** en haut de l’accueil permet de le revoir. Appuie sur **Espace** pour mettre en pause ou sur **Échap** pour passer. Le chrono attend la fin du film.
 
 ## Première course
 
@@ -90,11 +90,12 @@ Pour actualiser les démonstrations de l’aide, installe également FFmpeg avec
 <details>
 <summary><strong>Recréer le film et sa bande-son</strong></summary>
 
-Le [montage](tools/anime/movie.py) pilote les personnages, la caméra et les décors. La [partition](tools/anime/sound/lanterns.py) suit les mêmes six séquences de 3,75 secondes. Pour refaire un rendu, il faut Python 3, NumPy, Pillow, SciPy, SoundFile, ModernGL avec EGL, FFmpeg (libass, x264, VP9 et Opus), DejaVu Sans et environ 6 Go de stockage temporaire.
+Le [montage](tools/anime/movie.py) pilote les personnages, la caméra et les décors. La [partition](tools/anime/sound/lanterns.py) suit les mêmes six séquences de 3,75 secondes. Pour refaire un rendu, il faut Python 3, NumPy, Pillow, Pycairo, SciPy, SoundFile, ModernGL avec EGL, FFmpeg (libass, x264, VP9 et Opus), DejaVu Sans et environ 6 Go de stockage temporaire.
 
     cd tools/anime
     python3 panorama.py
     python3 sound/lanterns.py
+    python3 review.py   # planches de contrôle et test du rendu isolé
     python3 movie.py
     python3 encode.py dog
     python3 encode.py cat

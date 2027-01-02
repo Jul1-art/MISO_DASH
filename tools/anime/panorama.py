@@ -3,12 +3,13 @@
 Run beside temple.py. The two 2560 x 1152 plates share a world origin, so a
 2048 x 1152 framing has 256 px of extra travel on each side for parallax.
 """
-from math import cos, pi, sin, sqrt
+from math import cos, pi, sin
 from pathlib import Path
 from random import Random
 
 import numpy as np
-from PIL import Image, ImageColor, ImageDraw
+import cairo
+from PIL import Image, ImageChops, ImageColor, ImageDraw, ImageFilter
 
 W, H = 2560, 1152
 SX, SY = 1290, 435
@@ -48,137 +49,187 @@ def glint(d, x, y, size, c):
                (x, y+size*1.4), (x-1.3, y+1.3), (x-size, y), (x-1.3, y-1.3)], c)
 
 
+def _curve_mask(width, height, paint):
+    """Cairo supplies subpixel, cubic contours for the painted cloud shapes."""
+    stride = cairo.ImageSurface.format_stride_for_width(cairo.FORMAT_A8, width)
+    data = bytearray(stride * height)
+    surface = cairo.ImageSurface.create_for_data(data, cairo.FORMAT_A8, width, height, stride)
+    context = cairo.Context(surface)
+    context.set_source_rgba(1, 1, 1, 1)
+    paint(context)
+    surface.flush()
+    return Image.fromarray(np.frombuffer(data, np.uint8).reshape(height, stride)[:, :width].copy())
+
+
 def cloud(im, x, y, w, h, seed, high=False):
-    """Hand-placed clouds, scalloped edges, backlit breaks and wisps."""
+    """Rounded cumulus banks: violet volume, rose glazing and a broken gold rim."""
     rng = Random(seed)
-    # Each crest has a dominant swell and several tufts of smaller scales.
-    crest = rng.uniform(.29, .7)
-    puffs = [(crest, .17, h, .84)]
-    for n in range(22):
-        u = rng.random()
-        lift = max(.08, 1 - abs(crest-u)*1.9)
-        puffs.append((u, rng.uniform(.035, .13), h*lift*rng.uniform(.45, 1.27), rng.uniform(.32, .84)))
-    for n in range(35):
-        u = n/34
-        puffs.append((u, rng.uniform(.015, .06), h*(.22+.4*max(0, 1-abs(crest-u)*2))*rng.uniform(.35, .76), .48))
-    ridge = []
-    for i in range(0, w+1, 2):
-        v = i/w
-        def amplitude(a, r, peak, k):
-            return 0 if abs(a-v) > r else peak*((1-k)+k*sqrt(max(0, 1-((a-v)/r)**2)))
-        height = max(amplitude(*p) for p in puffs)
-        height *= min(1, 8*v, 8*(1-v))
-        ridge.append((x+i, y-height+rng.uniform(-1.4, 1.4)))
-    base = [(x+w*.84, y+.07*h), (x+w*.42, y+.16*h), (x+w*.15, y+.08*h)]
-    palette = ['#ffdbad', '#ffb594', '#d88498', '#9b6597'] if high else ['#fff6be', '#ffdc91', '#ffa584', '#dc7880']
+    pad = max(28, int(w*.16))
+    cw, ch = int(w+pad*2), int(h*1.65+pad*2)
+    baseline = h+pad
+    count = max(4, round(w/h*.88))
+    crest = rng.uniform(.34,.66)
+    swells = []
+    for n in range(count):
+        center = (n+.48)/count
+        envelope = max(.27, 1-abs(center-crest)*1.25)
+        rx = w/count*rng.uniform(.59,.76)
+        ry = h*envelope*rng.uniform(.33,.49)
+        swells.append((pad+center*w,baseline-ry*.58,rx,ry))
+    # One broad principal swell, several overlapping round lobes, and an
+    # unbroken, curved skirt. The ellipse arcs and cubic base merge in a mask.
+    swells.append((pad+w*crest,baseline-h*.46,h*.71,h*.51))
+    def outline(c):
+        c.move_to(pad,baseline)
+        c.curve_to(pad+w*.13,baseline-h*.28,pad+w*.82,baseline-h*.31,pad+w,baseline)
+        c.curve_to(pad+w*.86,baseline+h*.18,pad+w*.15,baseline+h*.20,pad,baseline)
+        c.close_path()
+        c.fill()
+        for cx,cy,rx,ry in swells:
+            c.save()
+            c.translate(cx,cy)
+            c.scale(rx,ry)
+            c.arc(0,0,1,0,2*pi)
+            c.restore()
+            c.fill()
+    mask = _curve_mask(cw, ch, outline)
+    # A little edge diffusion lets these read as paint in a 3D scene, while
+    # keeping the broad silhouette deliberate and recognisably animated.
+    mask = mask.filter(ImageFilter.GaussianBlur(.65))
+    if high:
+        colors = [(0, '#d1a6bd'), (pad+h*.38, '#bc8fae'),
+                  (pad+h*.8, '#9988a5'), (ch, '#8e819e')]
+        rim_color, strength = '#f5c6b2', .62
+    else:
+        colors = [(0, '#ffe0ba'), (pad+h*.35, '#efb7ab'),
+                  (pad+h*.82, '#bd98ae'), (ch, '#a88ba6')]
+        rim_color, strength = '#ffe5af', .82
+    plate = gradient(colors, cw, ch).convert('RGBA')
+    # Thin light on the upper contours, interrupted by broad shadowed lobes.
+    inner = Image.new('L', (cw, ch))
+    inner.paste(mask, (2 if x+w*.5 < SX else -2, 3))
+    rim = ImageChops.subtract(mask, inner)
+    rim = rim.filter(ImageFilter.GaussianBlur(.7))
+    plate.paste(rim_color, mask=rim.point(lambda a: int(a*strength)))
+    texture = Image.new('RGBA', (cw, ch))
+    td = ImageDraw.Draw(texture)
+    for n in range(max(6, count*2)):
+        px = rng.uniform(pad+w*.08, pad+w*.92)
+        py = baseline-rng.uniform(.04, .34)*h
+        rx, ry = rng.uniform(.035, .14)*w, rng.uniform(.025, .08)*h
+        td.ellipse((px-rx, py-ry, px+rx, py+ry),
+                   (*rgb(rng.choice(['#8d7c9b', '#d89faa', '#efb5ac'])), rng.randrange(22, 57)))
+    texture = texture.filter(ImageFilter.GaussianBlur(max(1.4, h*.025)))
+    plate = Image.alpha_composite(plate, texture)
+    # A few long tapered, curved brush strokes give the underside a windward
+    # direction without competing with the rounded cumulus silhouette.
+    for n in range(4):
+        bx = rng.uniform(pad+w*.12, pad+w*.7)
+        by = baseline+rng.uniform(-.06, .06)*h
+        bw = rng.uniform(.10, .27)*w
+        bh = rng.uniform(.007, .022)*h+1
+        def stroke(c):
+            c.move_to(bx-bw, by)
+            c.curve_to(bx-bw*.2, by-bh*1.8, bx+bw*.8, by-bh, bx+bw, by)
+            c.curve_to(bx+bw*.1, by+bh*.5, bx-bw*.8, by+bh, bx-bw, by)
+            c.fill()
+        strand = _curve_mask(cw, ch, stroke)
+        plate.paste('#e6b1b1' if high else '#f6c2ab', mask=strand.point(lambda a: int(a*.55)))
+    im.paste(plate, (round(x-pad), round(y-h-pad)), mask)
+    # Detached pearly wisps trail the bank, with ample sky between them.
     d = ImageDraw.Draw(im)
-    side = 1 if x+w*.5 < SX else -1
-    for i, (offset, scale) in enumerate([(0, 1), (.046, .975), (.08, .915), (.15, .78)]):
-        profile = [(u-side*offset*h, y+(v-y)*scale+offset*h*(.6+.19*sin(u*.095))) for u, v in ridge]
-        d.polygon(profile+base, palette[i])
-    # Jagged skirt, little peach breaks and thin streaks outside the mass.
-    for i in range(24):
-        px = rng.uniform(x, x+w)
-        py = y + rng.uniform(-.18, .21)*h
-        r = rng.uniform(.008, .125)*w
-        tint = rng.choice(palette[1:])
-        d.polygon([(px-r, py), (px, py-rng.uniform(1, .048*h+1)),
-                   (px+.8*r, py), (px-.15*r, py+1.5)], tint)
-    for i in range(5):
-        px = rng.uniform(x-w*.06, x+w*1.06)
-        py = y + rng.uniform(.16, .33)*h
-        r = rng.uniform(.018, .13)*w
-        d.ellipse((px-r, py-1.4, px+r, py+1.4), rng.choice(palette[:3]))
+    for n in range(1):
+        wx = x+w*rng.uniform(.12, .84)
+        wy = y+h*(.21+n*.08)
+        ww = w*rng.uniform(.08, .17)
+        d.ellipse((wx, wy, wx+ww, wy+1.4), '#eac0bd' if high else '#f8c7ad')
 
 
 def fuji(im):
-    # A cut-paper mountain. The sun-facing half is rose, the shadow indigo.
-    rng = Random(622)
-    x, y = 1084, 334
-    behind = im.copy()
+    """A distant, quiet cone; snow and ravines share the sunset's aerial haze."""
     d = ImageDraw.Draw(im)
-    def coords(points):
-        return [(x+u, y+v) for u,v in points]
-    def paint(c, points):
-        d.polygon(coords(points), c)
-    left = [(-810, 319),(-680, 285),(-542, 242),(-420, 212),(-322, 176),(-225, 137),(-144, 94),(-93, 60),(-49, 23),(-28, 2)]
-    peak = [(-18, 5),(-12, 1),(-2, 4),(8, 0),(24, 1),(39, 13)]
-    right = [(88, 50),(139, 87),(224, 136),(350, 195),(537, 254),(760, 302)]
-    outline = left+peak+right
-    mask = Image.new('1', im.size, 1)
-    polygon = outline+[(800, 420),(-850, 420)]
-    ImageDraw.Draw(mask).polygon(coords(polygon), 0)
-    paint('#906095', polygon)
-    paint('#e6828c', peak[2:]+right+[(560, 355),(89, 250),(31, 167),(5, 148),(14, 114),(-6, 95)])
-    # Tapering gullies widen down the flanks. The snow follows those slopes.
-    ridges = [(-525, 249),(-414, 229),(-338, 188),(-316, 226),(-265, 179),(-204, 148),(-183, 185),
-              (-127, 208),(-88, 163),(-56, 159),(-18, 138),(35, 172),(73, 151),(122, 136),(177, 142),
-              (232, 168),(285, 188),(383, 218)]
-    for i,(u,v) in enumerate(ridges):
-        w = rng.randint(9, 34)
-        c = rng.choice(['#ad6a98','#b66f99','#7f5b91']) if u<0 else rng.choice(['#ff9e89','#ffc292','#c97792'])
-        paint(c, [(u*.09, v*.11+6),(u*.46, v*.54), (u*.5+w*.2, v*.54+4),
-                  (u, v),(u*.5+w, v*.56),(u*.39+w*.47, v*.42)])
-    snow = [(174, 109),(127, 91),(140, 96),(108, 70),(118, 90),(92, 76),(79, 71),
-            (86, 91),(48, 61),(35, 58),(34, 79),(49, 103),(30, 88),(19, 53),(6, 42),
-            (1, 80),(-6, 70),(-11, 87),(-26, 107),(-14, 76),(-22, 55),(-35, 82),(-44, 82),
-            (-77, 127),(-88, 132),(-66, 98),(-74, 95),(-51, 65),(-66, 71),(-83, 91),(-76, 76),
-            (-99, 87),(-125, 117),(-129, 112),(-162, 129),(-137, 105),(-205, 130)]
-    paint('#f6c2cb', left[5:]+peak+right[:3]+snow)
-    paint('#fff3cb', left[6:]+peak+right[:3]+snow[:10]+[(46, 44),(42, 55),(9, 20),(-7, 30),
-          (-8, 21),(-24, 35),(-26, 29),(-64, 58),(-50, 38),(-89, 68),(-97, 67)])
-    paint('#ffe5c3', [(-11, 28),(-21, 41),(-81, 96),(-48, 60),(-18, 24)])
-    im.paste(behind, mask=mask)
-    # Dissolve the base into the haze over the valley.
-    veil = gradient([(451, '#ffb69f'),(666, '#fb987c')])
-    alpha = np.clip((np.arange(H)-430)*.86, 0, 209).astype('uint8')
-    im.paste(veil, mask=Image.fromarray(np.repeat(alpha[:, None], W, axis=1)))
+    ridge = [(120,683),(286,644),(448,592),(595,545),(735,492),
+             (854,443),(942,395),(1006,353),(1047,319),(1067,307),
+             (1080,309),(1091,306),(1107,308),(1131,324),
+             (1194,367),(1282,418),(1411,480),(1579,547),
+             (1765,607),(1971,666),(2110,697)]
+    d.polygon(ridge+[(2110,775),(120,775)], '#9c8ba5')
+    # The warm south face stays broad and legible, without cut-paper stripes.
+    d.polygon(ridge[11:]+[(2110,775),(1135,703),(1092,467),(1084,386)], '#c698a5')
+    d.polygon([(1091,313),(1107,308),(1131,324),(1194,367),
+               (1282,418),(1411,480),(1579,547),(1484,535),
+               (1300,467),(1188,410),(1117,370)], '#d5a5ab')
+    d.polygon([(1067,307),(1080,309),(1091,306),(1107,308),(1131,324),
+               (1194,367),(1243,394),(1205,383),(1174,377),(1162,362),
+               (1149,365),(1120,343),(1113,357),(1096,335),(1087,362),
+               (1077,351),(1057,372),(1048,365),(1022,387),(1018,374),
+               (979,399),(1000,375),(1027,352),(1047,319)], '#f5d3c5')
+    d.polygon([(1067,307),(1080,309),(1076,330),(1064,334),(1059,351),
+               (1049,345),(1037,360),(1026,359),(1047,332)], '#d4bfd0')
+    d.polygon([(1091,309),(1098,318),(1092,339),(1087,330),(1087,348),
+               (1079,342),(1084,321)], '#d9bbce')
+    # Long soft gullies are low contrast: all detail yields to the cone.
+    for pts, color in [([(1061,355),(1043,402),(909,521),(978,473)], '#a18da7'),
+                       ([(1031,394),(1005,431),(808,543),(907,498)], '#a68ea8'),
+                       ([(1095,360),(1112,443),(1190,550),(1135,430)], '#b38fa6'),
+                       ([(1138,377),(1225,446),(1384,529),(1254,451)], '#c196a5')]:
+        d.polygon(pts, color)
+    veil = gradient([(460, '#efbaa7'), (690, '#f8c59f'), (H, '#d3a0a7')])
+    a = np.clip((np.arange(H)-438)*.94, 0, 235).astype('uint8')
+    im.paste(veil, mask=Image.fromarray(np.repeat(a[:, None], W, axis=1)))
 
 
 def sky():
     rng = Random(329)
-    im = gradient([(0, '#474981'), (119, '#8a75b1'), (270, '#d98db1'),
-                   (405, '#ffb48e'), (543, '#ffd786'), (745, '#f18981'), (1152, '#ac5d83')])
-    glow(im, (SX, SY), (1010, 574), '#ffbb87', .63)
-    glow(im, (SX, SY), (508, 349), '#fff3ad', .82)
+    im = gradient([(0, '#59628e'), (130, '#8e8bab'), (300, '#c49db4'),
+                   (430, '#edb8b0'), (560, '#fbd7ad'), (710, '#efb49f'),
+                   (H, '#b286a0')])
+    glow(im, (SX+90, SY+45), (1170, 570), '#ffd39a', .37)
+    glow(im, (SX+90, SY+15), (432, 300), '#ffeac3', .58)
+    # High cloudbanks frame a still, open centre. There are no daylight stars.
+    for i, spec in enumerate([(-170,229,812,156),(219,310,450,86),
+                              (1840,210,422,74),(2130,302,705,185)]):
+        cloud(im, *spec, 80+i, high=True)
+    # A few soft cirrus strokes, composited through a luminance mask so
+    # their blurred edges retain the colour of the sunset rather than black.
+    cirrus = Image.new('L', (W,H))
+    cd = ImageDraw.Draw(cirrus)
+    for x,y,w in [(740,125,277),(1180,161,216),(1434,113,194),
+                  (910,264,142),(1563,301,186)]:
+        cd.ellipse((x,y,x+w,y+2.5),110)
+    im.paste('#d7b6c0',mask=cirrus.filter(ImageFilter.GaussianBlur(1.7)))
+    im = im.convert('RGBA')
     d = ImageDraw.Draw(im)
-    for n in range(150):
-        x, y = rng.randrange(W), rng.randrange(310)
-        if n%11 == 0:
-            glint(d, x, y, rng.uniform(3, 8), '#ffe1b6')
-        else:
-            d.ellipse((x, y, x+rng.randrange(1, 4), y+2), '#ffdad7')
-    for n in range(43):
-        x, y = rng.randint(0,W), rng.randint(110,425)
-        w = rng.randint(39,215)
-        d.polygon([(x, y), (x+w*.69, y-1.5), (x+w, y), (x+w*.4, y+2)],
-                  mix(im.getpixel((x%W, y)), '#ffdcbe', .47))
-    for i, (x, y, w, h) in enumerate([(-105,225,667,164),(304,290,524,93),
-            (718,208,234,34),(1685,199,474,82),(2018,294,665,191)]):
-        cloud(im,x,y,w,h,80+i,True)
-    for r, c in [(147, '#ffdf92'),(144, '#fff3ab'),(138, '#fffbcf')]:
-        d.ellipse((SX-r,SY-r,SX+r,SY+r),c)
-    for i, (x, y, w, h) in enumerate([(-90,481,727,137), (519,413,357,64),
-            (789,332,197,28), (1394,391,456,58), (1689,499,598,128), (2221,387,416,96)]):
-        cloud(im,x,y,w,h,121+i)
+    sunx, suny, radius = SX+78, SY-5, 116
+    # A cream disc with a soft apricot halo, deliberately less white than the
+    # character highlights that will sit in front of this plate.
+    glow(im, (sunx, suny), (161, 161), '#ffddb0', .65)
+    d.ellipse((sunx-radius,suny-radius,sunx+radius,suny+radius), '#ffe8b4')
+    d.ellipse((sunx-radius+3,suny-radius+3,sunx+radius-3,suny+radius-3), '#fff0c4')
+    for i, spec in enumerate([(-110,467,739,139),(410,439,310,49),
+                              (1570,422,413,64),(1965,524,642,128)]):
+        cloud(im, *spec, 121+i)
     fuji(im)
-    for i, (x, y, w, h) in enumerate([(295,553,541,68),(712,490,245,23),
-            (1094,486,286,21),(1233,528,476,29),(1477,467,304,47),(1945,570,638,134)]):
-        cloud(im,x,y,w,h,201+i)
-    # Descending distant ridges, aerial perspective deepens with each layer.
-    for i,c in enumerate(['#d47c92','#ad658c','#875789']):
+    for i, spec in enumerate([(365,565,375,35),(1502,561,300,26)]):
+        cloud(im, *spec, 201+i)
+    # Two low, subdued ridges separate the mountain from the inhabited valley.
+    d = ImageDraw.Draw(im)
+    for i, color in enumerate(['#c2a0ad', '#a58ca1']):
         line = []
-        for x in range(-5, W+15, 7):
-            v = 558 + 59*i - 45*cos(.0075*x+2.73*i) + 16*sin(.027*x+i) + 8*cos(x*.055+i)
-            v += 69*(1-abs(x-SX)/SX) + rng.uniform(-6,6)
+        for x in range(-10, W+20, 8):
+            v = 651+45*i-19*cos(.005*x+i*2.1)+6*sin(.019*x+i)
+            v += 31*(1-abs(x-SX)/SX)
             line.append((x,v))
-        d.polygon(line+[(W,H),(0,H)],c)
-    return im.convert('RGBA')
+        d.polygon(line+[(W,H),(0,H)], color)
+    # The tiniest luminance grain takes the digital edge off broad gradients.
+    arr = np.asarray(im.convert('RGB')).astype(np.int16)
+    grain = np.random.default_rng(629).normal(0, .38, (H,W,1))
+    return Image.fromarray(np.clip(arr+grain,0,255).astype('uint8')).convert('RGBA')
 
 
 def _tokyo_tower(d, x, y):
     """Vermilion trusses, tapered lattice, two glowing observation decks."""
-    red, amber, yellow, white = '#bf3942', '#fa6e36', '#ffdc78', '#fff1d4'
+    red, amber, yellow, white = '#a95556', '#e79867', '#fbd196', '#f6d8ba'
     def span(v):
         return 8 + .052*(v-100) + max(0, v-250)**2 *.00153
     def line(c, a, b, w):
@@ -263,118 +314,219 @@ def _skytree(d, x, y):
 
 
 def _block(d, rng, x, y, width, layer, kind):
-    # A thinner sunward face catches the sunset. Narrow panes merge to
-    # bands of glowing offices once the plates are reduced for the film.
-    near = layer > 1
-    if near and x < 1544 and x+width > 1354:
-        y = max(y, 671+int(22*sin(x*.14)))
-    shade = (['#d77986','#df8294','#c8728c','#ed978b'],
-             ['#ac6388','#c1708a','#bd6987','#94558a'],
-             ['#765086','#87548b','#975586','#75538b'],
-             ['#554077','#563c69','#704371','#433863'],
-             ['#393461','#452e5c','#433464','#503266'])[layer]
-    tone = rng.choice(shade)
-    sun = mix(tone,'#ff9865', .72 if layer<=1 else .47)
-    dark = mix(tone,'#291f4a',.15 if layer<=1 else .38)
-    edge = mix(tone,'#ffd37d', .74 if layer<3 else .55)
-    a = x+width
-    depth = H-y
-    left = x>SX
-    facet = int(width * rng.uniform(.07,.28))
-    u = x+facet if left else x
-    v = a if left else a-facet
+    """A neighbourhood's material and use determine its facade, not a light grid."""
+    palettes = [
+        ['#b19ba8', '#b8a1ac', '#a394a6', '#b8a0a5', '#aa9baa'],
+        ['#74778f', '#7e7b91', '#6c738b', '#91828f', '#7f7d92'],
+        ['#3b4864', '#48506c', '#414961', '#53536d', '#34445f'],
+    ]
+    tone = rng.choice(palettes[layer])
+    if kind == 2:
+        tone = mix(tone, '#668293', .20 if layer else .08)
+    dark = mix(tone, '#202c47', [.10, .24, .33][layer])
+    sun = mix(tone, '#dfb3a0', [.32, .31, .26][layer])
+    edge = mix(tone, '#f6cfab', [.42, .40, .35][layer])
+    right = x+width
+    facet = max(3, int(width*rng.uniform(.13, .24)))
+    left_lit = x > SX
+    u, v = (x+facet, right) if left_lit else (x, right-facet)
     face = v-u
-    d.rectangle((x, y, a, H),sun)
-    d.rectangle((u, y, v, H),tone)
-    d.line((x,y,a,y),edge, 2 if near else 1)
-    # Little water tanks, aerials and roof access stairs catch the backlight.
-    if rng.random()<.74:
-        h=int(width*rng.uniform(.08,.32))
-        p=x+width*rng.uniform(.13,.4)
-        d.rectangle((p,y-h,p+width*.42,y-1),tone)
-        d.line((p,y-h,p+width*.42,y-h),edge, 2)
-        if rng.random()<.38:
-            d.line((p+4,y-h,p+4,y-h-13-width*.23),tone,2)
-            d.ellipse((p+3,y-h-14-width*.23,p+5,y-h-12-width*.23),'#ffab81')
-    if near and rng.random()<.31:
-        z = x + int(.82*width)
-        d.line((z,y,z,y-32),dark,3)
-        d.line((z-7,y-24,z+7,y-24),tone,2)
-        d.line((z-10,y-29,z+10,y-29),tone,2)
-    # Residential towers have staggered balconies, office blocks a grid of
-    # lit and dark panes. Recessed floor bands break up the tall silhouettes.
-    pitch = [6, 8, 10, 12, 15][layer]
-    cols = max(1,int(face/pitch))
-    spacing = face / cols
-    color = ['#ffd89a', '#ffbb77', '#ffd683', '#ffeda5', '#ffb478', '#e78b70']
-    for k, floor in enumerate(range(y+5,H,pitch+1)):
-        if layer < 3 and k>34: break
-        if kind==1:
-            d.rectangle((u+1,floor,v-1,floor+pitch*.63),dark)
-            if k%3==0:d.line((x,floor-3,a,floor-3),edge,2)
-        elif kind==2 and k%6==0:
-            d.rectangle((u,floor,v,floor+pitch*.52),dark)
-            continue
-        elif kind==3:
-            d.line((u,floor,v,floor),dark,2)
-        occupied = rng.random()
-        for j in range(cols):
-            light = rng.random()
-            if light < .12 + occupied*.36:
-                c = mix(rng.choice(color),tone,.21 if layer==0 else .05)
-            elif light < .81:
-                c = dark if kind!=1 else tone
-            else:
-                c = mix('#e495b0' if j%2 else '#a9c6d8',tone,.75)
-            start = u + spacing*(j+.21)
-            d.rectangle((start,floor+1,start+spacing*(.77 if kind==1 else .48),floor+pitch*.58), c)
-        if facet>=7:
-            x0=x if left else v
-            d.rectangle((x0+facet*.3,floor+1,x0+facet*.73,floor+pitch*.57),
-                        '#ffdb95' if rng.random()<.44 else mix(tone,sun,.65))
-    if near and kind==3:
-        d.line((u+3,y+3,u+3,y+depth),sun,3)
-        d.line((v-4,y+3,v-4,y+depth),dark,3)
-    if near and rng.random()<.18:
-        glint(d, x if left else a,y,7,'#ffefa2')
+    d.rectangle((x,y,right,H), sun)
+    d.rectangle((u,y,v,H), tone)
+    d.line((x,y,right,y), edge, 1 if layer < 2 else 2)
+    d.line((v,y+2,v,H), dark, 1)
+    # A shallow rooftop parapet and the return of the side face sell the volume.
+    if layer > 0:
+        d.rectangle((u+2,y+3,v-2,y+7), dark)
+        d.line((u+2,y+3,v-2,y+3), mix(tone, edge, .4), 1)
+    # Haze removes tiny detail from the furthest neighbourhood.
+    if layer == 0:
+        if kind == 2:
+            for px in range(int(u+4), int(v-2), 7):
+                d.line((px,y+5,px,H), mix(tone, '#e8c1ae', rng.uniform(.05,.22)), 2)
+        else:
+            for py in range(int(y+9), min(H,int(y+180)), 11):
+                if rng.random() < .38:
+                    a = u+rng.uniform(.12,.7)*face
+                    d.line((a,py,min(v-2,a+face*.2),py), mix(tone,'#f0c7a4',.48), 1)
+    elif kind == 2:
+        # Wide glass ribbons reflect the warm sky. Mullions are cool and quiet,
+        # and a few open offices glow in short irregular clusters.
+        for col in range(5):
+            a = u+face*col/5
+            b = u+face*(col+1)/5
+            tint = mix(tone, '#b5b9bb' if col%3 else '#dcaca2', rng.uniform(.06,.20))
+            d.rectangle((a+1,y+9,b-1,H), tint)
+        for py in range(int(y+12), H, 13 if layer==1 else 18):
+            d.line((u+2,py,v-2,py), mix(dark,tone,.63), 1)
+        # Reflections taper rather than filling every floor with yellow.
+        mirror_y = y+max(25,(H-y)*.11)
+        d.polygon([(u+3,mirror_y),(v-2,mirror_y+face*.38),
+                   (v-2,mirror_y+face*.53),(u+3,mirror_y+face*.16)],
+                  mix(tone,'#e3b5a5',.30))
+        d.polygon([(u+face*.18,y+10),(u+face*.32,y+10),
+                   (u+face*.63,H),(u+face*.44,H)], mix(tone,'#b4c2c7',.13))
+        for n in range(rng.randint(3,9)):
+            py = rng.randrange(int(y+24), H-5)
+            px = rng.uniform(u+4,max(u+5,v-10))
+            pw = min(rng.uniform(3,11),v-px-2)
+            d.rectangle((px,py,px+pw,py+3), rng.choice(['#d5b19a','#dcbf9e','#a4a0a3']))
+        for px in range(int(u+9),int(v-1),12 if layer==1 else 19):
+            d.line((px,y+9,px,H), mix(tone,dark,.34), 1)
+    elif kind == 1:
+        # Apartment blocks: recessed rooms, slab edges, opaque balcony screens,
+        # occasional plants and laundry shades. Occupancy is deliberately sparse.
+        pitch = 14 if layer == 1 else 22
+        cols = max(2, int(face/(11 if layer==1 else 17)))
+        step = face/cols
+        for floor, py in enumerate(range(int(y+12), H, pitch)):
+            d.rectangle((u+3,py,v-3,py+pitch*.56), dark)
+            for col in range(cols):
+                a = u+col*step+3
+                b = min(v-4,a+step*.66)
+                if rng.random() < .10:
+                    d.rectangle((a,py+2,b,py+pitch*.35),
+                                mix(rng.choice(['#ebbe8a','#dca67d','#f2d3a6']),tone,.22))
+                elif rng.random() < .43:
+                    d.rectangle((a,py+1,b,py+pitch*.38), mix(tone,sun,.25))
+                if col%3 == floor%3:
+                    d.rectangle((a,py+pitch*.46,b,py+pitch*.66), mix(tone,dark,.10))
+                d.line((a-1,py+pitch*.39,a-1,py+pitch*.71), mix(tone,edge,.24), 1)
+            d.line((u+1,py+pitch*.7,v-1,py+pitch*.7), mix(tone,edge,.28), 2 if layer==2 else 1)
+            d.line((u+2,py+pitch*.78,v-2,py+pitch*.78), dark, 1)
+            if layer==2 and rng.random()<.26:
+                a = u+rng.uniform(.1,.8)*face
+                d.rectangle((a,py+pitch*.47,a+5,py+pitch*.65),'#344b53')
+    else:
+        pitch = 12 if layer == 1 else 19
+        cols = max(2,int(face/(10 if layer==1 else 15)))
+        step = face/cols
+        room_seed = [rng.random() for n in range(cols)]
+        for floor, py in enumerate(range(int(y+12), H, pitch)):
+            # Broad structure, rather than a regular checkerboard of lights.
+            if floor%5==0:
+                d.line((u+2,py-4,v-2,py-4), mix(tone,edge,.17), 1)
+            for col in range(cols):
+                a = u+col*step+step*.25
+                b = min(v-3,a+step*.40)
+                lit = rng.random() < (.055+.035*room_seed[col])
+                c = mix(rng.choice(['#f4d0a0','#dfad80','#f0c894']),tone,.18) if lit else mix(dark,tone,rng.uniform(.0,.31))
+                d.rectangle((a,py,b,py+pitch*.40), c)
+                if layer==2:
+                    d.line((a-1,py+pitch*.48,b+1,py+pitch*.48), mix(tone,edge,.19), 1)
+        if kind == 3:
+            # A solid circulation core breaks the floor rhythm.
+            a = u+face*.69
+            d.rectangle((a,y+8,min(v-2,a+face*.16),H),mix(tone,sun,.16))
+            for py in range(int(y+16),H,31):
+                d.rectangle((a+2,py,a+face*.09,py+8), dark)
+    # The narrow side has much less information than the principal facade.
+    if layer > 0 and facet > 9:
+        a = x if left_lit else v
+        for py in range(int(y+17),H,21 if layer==1 else 29):
+            if rng.random()<.42:
+                d.rectangle((a+facet*.36,py,a+facet*.63,py+5),mix(sun,dark,.35))
+    # Roof access, HVAC, water tanks and TV aerials have different silhouettes.
+    if rng.random()<.72:
+        rw = width*rng.uniform(.22,.43)
+        rx = x+width*rng.uniform(.14,.45)
+        rh = min(22,width*rng.uniform(.10,.22))
+        d.rectangle((rx,y-rh,rx+rw,y-1),tone)
+        d.line((rx,y-rh,rx+rw,y-rh),edge,1)
+        if layer>0:
+            d.line((rx+rw*.7,y-rh+3,rx+rw*.7,y-2),dark,2)
+    if layer>0 and width>48 and rng.random()<.37:
+        rx=x+width*.73
+        rh=width*.13
+        d.line((rx-5,y-1,rx-5,y-rh-7),dark,2)
+        d.line((rx+5,y-1,rx+5,y-rh-7),dark,2)
+        d.rectangle((rx-8,y-rh-14,rx+8,y-rh-3),tone)
+        d.ellipse((rx-8,y-rh-17,rx+8,y-rh-11),edge)
+        d.line((rx-7,y-rh-3,rx+7,y-rh-3),dark,2)
+    if layer==2 and rng.random()<.41:
+        rx=x+width*.27
+        d.line((rx,y-1,rx,y-38),dark,2)
+        for ry, span in [(y-32,11),(y-25,16)]:
+            d.line((rx-span,ry,rx+span,ry),tone,1)
+    if layer==2 and kind==3 and rng.random()<.5:
+        # Quiet, unlettered signs retain the scale of a lived-in city.
+        a = x+width*.14
+        d.rectangle((a,y+38,a+8,y+74),'#b0877d')
+        d.line((a+3,y+43,a+3,y+68),'#d8b49c',1)
+
+
+def _skyline_row(d, rng, layer, roof, spread, widths):
+    x = -80
+    while x < W:
+        width = rng.randrange(*widths)
+        # Believable districts: high west/east clusters and a lower central
+        # residential valley leave both Fuji and Tokyo Tower air around them.
+        west = max(0,1-abs(x-375)/440)
+        east = max(0,1-abs(x-2240)/430)
+        y = int(roof-max(west,east)*spread+rng.uniform(-.28,.32)*spread)
+        if 1270 < x < 1590:
+            y = max(y,[653,750,905][layer])
+        # The apartment district is coherent; towers belong to office clusters.
+        kind = rng.choice([0,1,1,3]) if 650<x<1700 else rng.choice([0,1,2,2,3])
+        _block(d,rng,x,y,width,layer,kind)
+        x += width-rng.randint(0,4)
 
 
 def city():
     rng = Random(177)
     im = Image.new('RGBA',(W,H))
     d = ImageDraw.Draw(im)
-    # The centre stays low, maintaining a bright valley below the sun. The
-    # bases of the landmarks disappear naturally behind later rows of roofs.
-    _skytree(d,1950,172)
-    for layer,(roofs, spread, minw, maxw) in enumerate([(577,64,16,36),(615,98,23,54),
-            (695,140,36,71),(754,123,45,99),(868,168,66,129)]):
-        x = -56
-        while x < W:
-            width = rng.randrange(minw,maxw)
-            hill = min(1, abs(x-SX)/534)
-            y = int(roofs + rng.uniform(-1,.72)*spread - 110*hill**1.3)
-            _block(d,rng,x,y,width,layer,rng.randint(0,3))
-            x += width-rng.randint(0,5)
-        if layer == 0:
-            # Uneven stepped profiles distinguish the side districts.
-            for x,y,w in [(140,331,54),(435,302,63),(701,406,59),(780,417,38),
-                          (1665,438,54),(1728,388,46),(2118,353,58),(2471,316,46)]:
-                _block(d,rng,x,y,w,1,1)
-        if layer==1:
-            _tokyo_tower(d,1449,240)
-        if layer==2:
-            for x,y,w in [(65,469,90),(512,455,70),(690,501,54),(865,506,73),
-                          (1580,473,67),(1812,418,75),(2047,463,63),(2238,356,78),(2351,481,56)]:
-                _block(d,rng,x,y,w,2,rng.choice([1,2,3]))
-            # Twin split crowns echo the metropolitan government building.
-            for x in (374,436):
-                _block(d,rng,x,316,54,2,2)
-                _block(d,rng,x+8,292,34,2,1)
-            _block(d,rng,360,428,145,2,2)
-    # Light bleeds down the avenue from the horizon, without giving the sky
-    # plate opaque pixels at the edge of the independent parallax layer.
+    # Far city: only a suggestion of individual windows survives the haze.
+    _skyline_row(d,rng,0,672,83,(18,44))
+    for x,y,w,kind in [(74,522,34,0),(244,515,41,2),(566,533,48,2),
+                        (690,564,36,1),(1670,569,40,0),(1768,532,38,2),
+                        (2051,501,45,2),(2121,458,52,2),(2398,506,48,0),
+                        (2495,539,44,1)]:
+        _block(d,rng,x,y,w,0,kind)
+    # A distant Skytree is subdued; the warm Tokyo Tower remains the focus.
+    distant = Image.new('RGBA',(W,H))
+    _skytree(ImageDraw.Draw(distant),1948,223)
+    arr = np.asarray(distant).copy()
+    has = arr[:,:,3]>0
+    arr[has,:3] = np.array([160,148,163])*.76+arr[has,:3]*.24
+    arr[:,:,3] = (arr[:,:,3]*.72).astype('uint8')
+    im = Image.alpha_composite(im,Image.fromarray(arr))
+    d = ImageDraw.Draw(im)
+    # Middle city: a warm hazed skyline with deliberately different typologies.
+    _skyline_row(d,rng,1,779,94,(36,78))
+    for x,y,w,kind in [(28,564,72,2),(176,590,58,0),(497,527,58,2),
+                        (610,603,55,1),(724,627,65,1),(901,665,53,3),
+                        (1643,600,62,1),(1748,549,64,2),(2084,546,74,2),
+                        (2211,449,81,2),(2317,564,69,0),(2443,603,83,1)]:
+        _block(d,rng,x,y,w,1,kind)
+    # Paired stepped crowns recall Shinjuku's metropolitan government towers.
+    _block(d,rng,330,523,156,1,0)
+    for x in (339,423):
+        _block(d,rng,x,398,58,1,0)
+        _block(d,rng,x+8,371,42,1,0)
+        _block(d,rng,x+14,354,30,1,0)
+    # Its generous central clearing gives the lattice a fine, readable shape.
+    _tokyo_tower(d,1449,240)
+    # The four storeys of FootTown anchor the tower without becoming another
+    # high-rise. They sit behind the closer roofs of the residential valley.
+    d.rectangle((1322,729,1576,799),'#8e8898')
+    d.rectangle((1322,729,1576,734),'#c0a394')
+    for py in (743,757,771,785):
+        d.line((1326,py+6,1572,py+6),'#a299a1',1)
+        for px in range(1330,1570,17):
+            d.rectangle((px,py,px+9,py+5),'#757c90')
+    # Near city: cool slate and indigo, broad silhouettes, sparse warm rooms.
+    # The bottom is calmer so an orange character has a clean colour contrast.
+    _skyline_row(d,rng,2,984,112,(73,141))
+    for x,y,w,kind in [(-45,735,136,2),(153,789,105,1),(498,813,93,3),
+                        (742,838,104,1),(938,896,88,0),(1146,910,111,1),
+                        (1691,870,115,1),(1897,822,91,3),(2115,801,112,1),
+                        (2364,704,139,2),(2519,819,108,0)]:
+        _block(d,rng,x,y,w,2,kind)
+    # Haze belongs only to existing architecture, preserving the independent
+    # transparent plate and the full parallax silhouette.
     alpha = im.getchannel('A')
-    glow(im,(SX,587),(392,325),'#ffb373',.52)
+    glow(im,(SX+20,654),(520,213),'#f3c69e',.22)
     im.putalpha(alpha)
     return im
 

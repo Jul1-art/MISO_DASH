@@ -23,7 +23,7 @@ Format: Layer,Start,End,Style,Name,MarginL,MarginR,MarginV,Effect,Text
         a=i*3.75+.14;b=(i+1)*3.75-.10
         ass+=f'Dialogue: 0,0:00:{a:05.2f},0:00:{b:05.2f},Voice,,0,0,0,,{{{chr(92)}fad(70,65)}}{line}'+chr(10)
     Path('rushes/lines.ass').write_text(ass)
-    args+=['-vf','scale=out_color_matrix=bt709,format=yuv420p,ass=rushes/lines.ass','-c:v','libx264','-crf','20','-preset','medium','-tune','animation','-c:a','aac','-b:a','224k','-movflags','+faststart','-metadata','title=Le festin de Miso | Miso Dash',str(app/'intro.mp4')]
+    args+=['-vf','scale=out_color_matrix=bt709,format=yuv420p,ass=rushes/lines.ass','-c:v','libx264','-crf','18','-preset','medium','-tune','animation','-c:a','aac','-b:a','224k','-movflags','+faststart','-metadata','title=Le festin de Miso | Miso Dash',str(app/'intro.mp4')]
 else:
-    args+=['-vf','scale=1280:720:out_color_matrix=bt709:flags=lanczos','-c:v','libvpx-vp9','-cpu-used','4','-row-mt','1','-tile-columns','1','-crf','31','-b:v','0','-c:a','libopus','-b:a','160k',str(app/(name+'-intro.webm'))]
+    args+=['-vf','scale=1920:1080:out_color_matrix=bt709:flags=lanczos','-c:v','libvpx-vp9','-cpu-used','4','-row-mt','1','-tile-columns','1','-crf','29','-b:v','0','-c:a','libopus','-b:a','160k',str(app/(name+'-intro.webm'))]
 subprocess.run(args,check=True)

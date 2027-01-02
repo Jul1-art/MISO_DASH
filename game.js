@@ -24,6 +24,9 @@ import { t } from './i18n.js';
 import { createStory } from './story.js';
 import { settings } from './settings.js';
 
+// Only the prologue's viewed flag is versioned. Returning players see the
+// revised film once; their records, wallet, tour and preferences stay intact.
+const storyStorage = 'anime.v2';
 let seenStory = false;
 const story = createStory();
 const tour = loadTour();
@@ -86,7 +89,7 @@ function openAtlas() {
 }
 
 try {
-  seenStory = localStorage.getItem('miso.anime') === 'seen';
+  seenStory = localStorage.getItem('miso.' + storyStorage) === 'seen';
   record = Number(localStorage.getItem('miso.record')) || 0;
   audible = localStorage.getItem('miso.sound') !== 'off';
   dailyRecord = JSON.parse(localStorage.getItem('miso.daily'));
@@ -549,7 +552,7 @@ function watchStory(onEnd = showMenu) {
   // music slider, and remember a deliberate skip just like a full viewing.
   story.open(companion === 'cat', audible ? music.musicLevel : 0, viewed => {
     seenStory = true;
-    if (viewed) save('anime','seen');
+    if (viewed) save(storyStorage,'seen');
     onEnd();
   });
 }
