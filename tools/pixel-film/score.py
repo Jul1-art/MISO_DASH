@@ -233,7 +233,7 @@ def festival():
     for i,n in enumerate([74,78,81,86,90]):bell(4.37+.082*i,n,-28-i*.85,-.3+.12*i,True)
     # Bowl settles, then a last spoonful of dry kibble tumbles into place.
     hit(5.12,-29,282,.08,.8)
-    for i in range(10):wood(5.13+.035*i+rng.uniform(0,.016),-36-i*.5,.12,rng.uniform(630,1360))
+    for i in range(10):wood(4.43+.035*i+rng.uniform(0,.016),-36-i*.5,.12,rng.uniform(630,1360))
     for j,n in enumerate([86,90,93]):bell(6.91+.06*j,n,-34-j,.4,True)
     swell(7.01,.56,-23,80,2900,(.5,-.52),.85)
 
@@ -313,7 +313,7 @@ def trailer_foley():
     swell(15.48,.41,-31,300,4800,(-.6,.4),.34)
     swell(15.63,.56,-29,540,6700,(.58,-.54),.24)
     bend(16.35,.49,-27,[1230,960,547,332],(-.20,.52),.18)
-    hit(16.86,-25,143,.45,1.1)
+    swell(16.65,.35,-26,290,3500,(.4,-.7),.18)
     swell(21.12,1.13,-29,170,3200,(.74,-.19),.84)
 
 def pet(cat):

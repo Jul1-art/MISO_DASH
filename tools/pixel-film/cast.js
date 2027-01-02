@@ -4,7 +4,7 @@ import { layer } from '../../art.js';
 // Film actors for the native 480 x 270 stage. The Miso drawing below is
 // copied from the real home mascot, including its exact coat and scarf palette.
 // Original mascot registration: head (42, 36), bottom of paws y=96.
-// Miso cache: 176 x 132, with 16px left/top padding; anchor (58,112).
+// Miso cache: 224 x 152; head (68,64), anchor/ground (68,124).
 // Bunny: 96 x 112, anchor (44,104). Chick: 72 x 72, anchor (34,66).
 // Bowl: 96 x 48, anchor (48,44). All sizes are native logical pixels.
 // Actors are composed once into integer rasters, then mirrored/scaled as a whole.
@@ -276,112 +276,254 @@ function raisedPaw(ctx,cat,phase){
   if(cat)b(dark,x+4,y+7,3,2);
 }
 
-function readyBody(ctx,cat,phase){
-  const {oval:o,box:b,poly:p,line:l}=brushes(ctx);
-  const breath=Math.round(Math.sin(phase)*.7);
-  o(ink,15,39+breath,34,18);o(half,15,39+breath,32,16);
-  o(fur,20,35+breath,27,14);o(ink,35,44,16,13);o(half,34,43,14,11);
-  o(fur,33,39,13,10);o(cream,-1,41,16,12);
-  p(peach,-17,45,-2,47,11,43,14,50,-1,55,-18,51);
-  for(const [x,y] of [[-25,54],[2,54],[39,54]]){
-    p(ink,x-5,39,x+7,40,x+9,y,x-9,y);
-    p(fur,x-3,40,x+5,41,x+6,y-2,x-6,y-2);
-    b(shine,x-3,43,2,6);
-    o(ink,x,y,11,6);o(peach,x,y,9,4);o(cream,x-2,y-1,7,3);
-    b(milk,x-6,y-3,5,2);b(rose,x-4,y+1,1,2);b(rose,x+1,y+1,1,2);
-  }
-  if(cat){l(dark,40,33,45,35,3);l(dark,39,41,47,43,3);}
+// Directors-cut locomotion. The face drawing above is the home source;
+// only its completed raster is posed. Four articulated legs use distinct
+// near/far timing, a lifted belly and separate shoulder/pelvis landmarks.
+// Sixteen master spine poses are sampled at 24Hz. A 3Hz gallop necessarily
+// displays eight instants/cycle in a 24fps movie; gaitPhase can select all16.
+export const gallopStride=96;
+const SPINE=[
+  [8,28,58,24],[8,30,55,25],[9,32,51,25],[10,32,47,24],
+  [12,30,44,22],[13,27,45,21],[13,24,49,23],[12,22,55,27],
+  [10,22,62,30],[8,23,66,31],[6,25,68,30],[5,27,68,28],
+  [5,28,67,25],[6,28,65,23],[7,27,62,22],[8,27,60,23]
+];
+// elbow, wrist, toe: x offsets from the shoulder, y offsets until the toe.
+const FRONT=[
+  [-10,11,-23,22,-28,55],[-1,10,-7,20,-9,55],
+  [10,12,19,22,18,55],[16,12,23,13,17,42],
+  [15,14,8,10,2,35],[3,11,-8,11,-18,37],
+  [-12,9,-28,16,-34,45],[-14,10,-30,21,-32,51]
+];
+// knee, hock, toe. The hock folds backwards independently of the knee.
+const REAR=[
+  [-11,8,-5,20,-10,55],[-10,10,7,21,7,55],
+  [1,8,21,19,27,55],[10,9,23,12,26,43],
+  [-2,12,9,18,6,39],[-16,11,-7,22,-18,46],
+  [-22,8,-24,19,-33,50],[-18,8,-16,21,-22,53]
+];
+function lerp(a,b,u){return a+(b-a)*u;}
+function sample(table,phase,loop=true){
+  const at=(loop?mod(phase,1):unit(phase))*(loop?table.length:table.length-1);
+  const i=Math.floor(at),u=at-i;
+  const a=table[Math.min(i,table.length-1)],b=table[loop?(i+1)%table.length:Math.min(i+1,table.length-1)];
+  return a.map((v,j)=>lerp(v,b[j],u));
 }
-
-// The home mascot's gallop anatomy, with the same 79px planted-foot stride.
-// The feet share idle's y=60 baseline, so pose changes keep the same ground.
-function running(ctx,cat,cycle,blink,expression,voice){
-  const {oval:o,box:b,line:l}=brushes(ctx);
-  const a=TAU*cycle;
-  const shoulder=28+Math.round(3*Math.cos(a-1.3));
-  const hip=44+Math.round(4*Math.sin(a-.72));
-  const rump=28+Math.round(3*Math.cos(a+1.7));
-  function leg(rear,far){
-    const base=rear?hip:5,y=rear?rump:shoulder;
-    const t=mod(cycle+(rear?.5:0)+(far?.18:0),1);
-    const rise=Math.max(0,(t-.4)/.6),bend=Math.sin(Math.PI*rise);
-    const dx=t<.4?(t-.2)*79:.2*79*Math.cos(rise*Math.PI)+6*Math.sin(rise*TAU);
-    const foot=Math.round((rear?45:4)+dx),sole=54-Math.round(17*bend);
-    const knee=Math.round(.53*base+.47*foot+(rear?-6:5)*(1+bend));
-    const joint=Math.round(.48*y+.52*sole-2);
-    for(const [c,r] of [[ink,7],[far?dark:half,5],[far?half:fur,4]]){
-      for(let i=0;i<=8;i++){
-        const q=i/8;
-        o(c,Math.round(base+(knee-base)*q),Math.round(y+(joint-y)*q),r+1);
-        o(c,Math.round(knee+(foot-knee)*q),Math.round(joint+(sole-joint)*q),r-1);
+function limb(ctx,points,{rear=false,far=false,cat=false}={}){
+  const {oval:o,poly:p,box:b,line:l}=brushes(ctx);
+  const radii=rear?[cat?8:9,5,4]:[cat?6:7,4.5,4];
+  for(const pass of [0,1,2]){
+    const color=pass===0?ink:pass===1?(far?deep:half):(far?dark:fur);
+    for(let seg=0;seg<3;seg++){
+      const a=points[seg],z=points[seg+1];
+      const steps=Math.max(1,Math.ceil(Math.hypot(z[0]-a[0],z[1]-a[1])));
+      for(let n=0;n<=steps;n++){
+        const u=n/steps,base=lerp(radii[seg],seg===2?2.5:radii[seg+1],u);
+        const radius=Math.max(1,Math.round(base+(pass===0?1:pass===2?-1:0)-(far?1:0)));
+        o(color,Math.round(lerp(a[0],z[0],u)),Math.round(lerp(a[1],z[1],u)),radius);
       }
     }
-    o(ink,foot-3,sole,10,6);o(far?rose:peach,foot-3,sole,8,4);
-    o(far?peach:cream,foot-5,sole-1,6,3);b(rose,foot-7,sole,1,3);
   }
-  tail(ctx,cat,a,true,hip+3,rump-1);
-  leg(true,true);leg(false,true);
-  for(const [c,r] of [[ink,20],[half,18],[fur,16]]){
-    o(c,25,shoulder,32,r);o(c,hip-1,rump,19,r-1);
+  const toe=points[3],x=Math.round(toe[0]),y=Math.round(toe[1]);
+  const w=far?7:9,h=far?4:5;
+  p(ink,x-w+2,y-h,x+3,y-h,x+5,y-1,x+4,y+5,x-w,y+5,x-w-1,y+1);
+  p(far?rose:peach,x-w+3,y-h+2,x+2,y-h+1,x+3,y,x+2,y+2,x-w+1,y+2,x-w+1,y);
+  p(far?peach:cream,x-w+3,y-h+1,x+1,y-h+1,x+2,y,x-1,y+1,x-w+2,y+1);
+  if(!far){b(milk,x-w+3,y-h+1,3,1);l(rose,x-3,y+1,x-3,y+2);}
+}
+function legPoints(body,phase,rear,far){
+  const [sx,sy,hx,hy]=body,root=rear?[hx,hy]:[sx,sy];
+  const q=sample(rear?REAR:FRONT,phase+(rear?.5:0)+(far?.135:0));
+  const side=far?4:0,depth=far?-3:0;
+  return [[root[0]+side,root[1]+depth],
+    [root[0]+q[0]+side,root[1]+q[1]+depth],
+    [root[0]+q[2]+side,root[1]+q[3]+depth],
+    [root[0]+q[4]+side,q[5]+depth]];
+}
+function torso(ctx,cat,body,arch=0){
+  const {poly:p,line:l}=brushes(ctx),[sx,sy,hx,hy]=body;
+  const mx=(sx+hx)*.5,my=(sy+hy)*.5;
+  // Plush home proportions: a deep chest, full haunches and a waist that
+  // folds with the spine. The silhouette bends; its volume does not vanish.
+  p(ink,sx-15,sy-10,sx-6,sy-17,sx+9,sy-18,mx,my-14-arch,
+    hx-3,hy-17,hx+12,hy-12,hx+18,hy-3,hx+17,hy+8,
+    hx+9,hy+17,hx-4,hy+17,mx+3,my+8,sx+14,sy+18,
+    sx-4,sy+19,sx-15,sy+10);
+  p(half,sx-13,sy-9,sx-5,sy-15,sx+9,sy-16,mx,my-12-arch,
+    hx-2,hy-15,hx+10,hy-10,hx+16,hy-2,hx+15,hy+7,
+    hx+8,hy+15,hx-3,hy+14,mx+3,my+6,sx+13,sy+16,
+    sx-3,sy+17,sx-13,sy+9);
+  p(fur,sx-13,sy-9,sx-5,sy-15,sx+9,sy-16,mx,my-12-arch,
+    hx-2,hy-15,hx+10,hy-10,hx+14,hy-2,hx+11,hy+8,
+    hx+2,hy+10,mx+1,my+1,sx+11,sy+10,sx-7,sy+12,sx-13,sy+6);
+  p(shine,sx+3,sy-13,mx-1,my-11-arch,hx-2,hy-13,
+    hx+7,hy-9,mx,my-7-arch,sx+8,sy-10);
+  p(cream,sx-14,sy-6,sx-5,sy-10,sx+6,sy-4,sx+11,sy+7,
+    sx+7,sy+15,sx-3,sy+17,sx-12,sy+10,sx-16,sy+1);
+  p(milk,sx-12,sy-5,sx-5,sy-8,sx+2,sy-2,sx+3,sy+9,
+    sx-3,sy+13,sx-10,sy+8,sx-14,sy+1);
+  if(cat){
+    p(dark,hx,hy-14,hx+6,hy-12,hx+5,hy-5,hx-1,hy-4);
+    p(dark,hx+13,hy-6,hx+15,hy-2,hx+6,hy+2,hx+2,hy);
+    p(dark,hx+13,hy+5,hx+11,hy+10,hx+5,hy+8,hx+2,hy+5);
   }
-  o(cream,8,shoulder+7,16,9);o(peach,16,shoulder+12,10,4);
-  leg(true,false);leg(false,false);
-  o(fur,hip,rump,16,13);o(fur,7,shoulder+3,11,9);
-  l(shine,hip-2,rump-11,hip+6,rump-8,2);
-  if(cat)for(let j=0;j<2;j++)l(dark,hip+8,rump+j*6-4,hip+15,rump+j*6-3,3);
-  ctx.save();ctx.translate(0,shoulder-25);
-  scarf(ctx,a-.72);head(ctx,cat,blink,{voice},expression);
+  l(shine,sx+16,sy-9,sx+20,sy-9,2);
+}
+function streamTail(ctx,cat,phase,hipX,hipY,power=1){
+  const {oval:o}=brushes(ctx),chain=[];
+  for(let i=0;i<=32;i++){
+    const u=i/32,lag=phase-u*3.7;
+    const length=cat?53:43,curve=Math.sin(u*Math.PI);
+    const curl=cat?0:Math.max(0,(u-.61)/.39);
+    const x=hipX+u*length-curl*curl*9;
+    const y=hipY-8*u-7*curve+Math.sin(lag)*u*(cat?5:4)*power-curl*curl*9;
+    const r=Math.max(2,Math.round((cat?4.7:5.4)+(cat?-.8:1)*curve-u*1.8));
+    chain.push([Math.round(x),Math.round(y),r]);
+  }
+  for(const [x,y,r]of chain)o(ink,x,y,r+1);
+  for(const [i,[x,y,r]]of chain.entries()){
+    const pale=i>(cat?26:24),band=cat&&((i>=13&&i<16)||(i>=20&&i<22));
+    o(pale?peach:band?dark:half,x,y,r);
+  }
+  for(const [i,[x,y,r]]of chain.entries()){
+    const pale=i>(cat?26:24),band=cat&&((i>=13&&i<16)||(i>=20&&i<22));
+    o(pale?cream:band?dark:fur,x,y-1,Math.max(1,r-1));
+  }
+  for(let i=27;i<32;i++){const [x,y,r]=chain[i];o(milk,x,y-r+1,1,1);}
+}
+function streamScarf(ctx,phase){
+  const {poly:p,oval:o,box:b,line:l,star}=brushes(ctx);
+  function ribbon(offset,length,width,lag){
+    const top=[],bottom=[],innerTop=[],innerBottom=[];
+    for(let i=0;i<=16;i++){
+      const u=i/16,x=Math.round(14+u*length);
+      const y=Math.round(21+offset-26*u-5*Math.sin(u*Math.PI)+Math.sin(phase-u*5+lag)*u*6);
+      const w=Math.max(2,Math.round(width*(1-u*.4)));
+      top.push(x,y-w);bottom.unshift(y+w);bottom.unshift(x);
+      innerTop.push(x,y-w+2);innerBottom.unshift(y+w-2);innerBottom.unshift(x);
+    }
+    const tipX=top[top.length-2],tipY=(top[top.length-1]+bottom[1])*.5;
+    p(ink,...top,tipX-6,Math.round(tipY),...bottom);
+    p(offset?shade:green,...innerTop,tipX-7,Math.round(tipY),...innerBottom);
+    for(let i=1;i<top.length-2;i+=2){
+      if(i>top.length-8)continue;
+      l(offset?green:mint,top[i-1]+1,top[i]+2,top[i+1],top[i+2]+2,2);
+    }
+    const end=top.length-2;
+    l(offset?mint:light,top[end-4],top[end-3]+2,top[end-2],top[end-1]+2);
+  }
+  ribbon(10,57,5,1.8);ribbon(0,75,6,0);
+  // Home scarf knot/collar and bell: retain their exact pixel shapes.
+  o(ink,1,23,25,12);o(shade,1,23,23,10);o(mint,0,22,23,8);
+  p(green,-21,25,-11,29,2,29,17,23,24,22,21,28,8,32,-14,31);
+  l(light,-19,26,-13,28,2);o(ink,-6,33,7);o('#e27828',-6,33,5);
+  o('#ffcd3f',-7,32,4);b('#ffffb2',-9,30,3,2);b(ink,-7,34,3,2);b(ink,-6,36,1,2);
+  star(cream,-11,30,2);
+}
+function posedHead(ctx,cat,blink,expression,voice,x,y,pitch){
+  const face=cached(['face',+cat,+blink,expression,voice].join(':'),96,80,c=>{
+    c.translate(44,38);head(c,cat,blink,{voice},expression);
+  });
+  x=Math.round(x);y=Math.round(y);
+  // Discrete pitch on the finished source raster: exact source colours,
+  // no vector rotation, filtered sampling, fractional placement or eye edits.
+  for(let col=0;col<96;col++){
+    const drop=Math.round((col-44)*pitch);
+    ctx.drawImage(face,col,0,1,80,x+col-44,y-38+drop,1,80);
+  }
+}
+function running(ctx,cat,cycle,blink,expression,voice){
+  const body=sample(SPINE,cycle),[sx,sy,hx,hy]=body;
+  const arch=Math.max(0,Math.sin(cycle*TAU))*3;
+  streamTail(ctx,cat,cycle*TAU,hx+9,hy-4);
+  limb(ctx,legPoints(body,cycle,true,true),{rear:true,far:true,cat});
+  limb(ctx,legPoints(body,cycle,false,true),{far:true,cat});
+  torso(ctx,cat,body,arch);
+  limb(ctx,legPoints(body,cycle,true,false),{rear:true,cat});
+  limb(ctx,legPoints(body,cycle,false,false),{cat});
+  const headX=Math.round((sx-8)*.36),headY=Math.max(-4,Math.min(4,Math.round((sy-28)*.8)));
+  ctx.save();ctx.translate(headX,headY);
+  streamScarf(ctx,cycle*TAU-.8);
+  posedHead(ctx,cat,blink,expression,voice,0,0,Math.max(-.045,Math.min(.045,(hy-sy)*.004)));
   ctx.restore();
 }
-
-function jumping(ctx,cat,phase,blink,expression,voice){
-  const {oval:o,poly:p,line:l,box:b}=brushes(ctx);
-  const tuck=Math.round(2*Math.sin(phase*2));
-  tail(ctx,cat,phase*2,true,43,29);
-  p(ink,16,34,32,39,26,48,11,44,4,37);
-  p(half,16,35,29,40,24,45,12,41,7,37);
-  o(ink,15,44,11,6);o(peach,15,44,9,4);o(cream,13,43,7,3);
-  o(ink,21,27,34,20);o(half,21,27,32,18);o(fur,22,23,29,16);
-  o(cream,0,30,16,12);o(peach,4,38,12,5);
-  p(ink,-12,29,1,31,1,42+tuck,-10,49+tuck,-25,44+tuck,-25,36);
-  p(fur,-10,31,-1,33,-2,40+tuck,-11,45+tuck,-22,42+tuck,-21,37);
-  o(ink,-17,45+tuck,11,6);o(peach,-17,45+tuck,9,4);o(cream,-19,44+tuck,7,3);
-  o(ink,42,38,13,12);o(half,42,37,11,10);
-  p(ink,40,38,51,40,45,50,30,49,25,43);
-  p(fur,40,40,47,41,43,47,31,46,29,43);
-  o(ink,32,48,11,6);o(peach,32,48,9,4);o(cream,30,47,7,3);
-  b(rose,-20,46+tuck,1,2);b(rose,-15,46+tuck,1,2);
-  if(cat){l(dark,42,18,49,21,3);l(dark,44,26,51,29,3);}
-  l(shine,26,11,35,12,2);
-  ctx.save();ctx.translate(0,-5);
-  scarf(ctx,phase*2+1);head(ctx,cat,blink,{voice},expression);
-  ctx.restore();
+const AIR_FRONT=[
+  [-9,6,-23,3,-32,28],[9,12,3,18,-8,42],[3,10,-14,16,-25,53]
+];
+const AIR_REAR=[
+  [2,9,18,20,27,54],[-16,11,-6,21,-17,43],[-13,8,1,20,9,49]
+];
+function airLeg(body,phase,rear,far){
+  const root=rear?body.slice(2):body.slice(0,2),q=sample(rear?AIR_REAR:AIR_FRONT,phase+(far?.09:0),false);
+  const side=far?5:0,depth=far?-3:0;
+  return [[root[0]+side,root[1]+depth],
+    [root[0]+q[0]+side,root[1]+q[1]+depth],
+    [root[0]+q[2]+side,root[1]+q[3]+depth],
+    [root[0]+q[4]+side,q[5]+depth]];
+}
+function jumping(ctx,cat,phase,wind,blink,expression,voice){
+  const gather=Math.sin(phase*Math.PI),body=[8,25+phase*3,62-gather*13,24+phase*3];
+  streamTail(ctx,cat,wind,body[2]+9,body[3]-3,.6);
+  limb(ctx,airLeg(body,phase,true,true),{rear:true,far:true,cat});
+  limb(ctx,airLeg(body,phase,false,true),{far:true,cat});
+  torso(ctx,cat,body,gather*5);
+  limb(ctx,airLeg(body,phase,true,false),{rear:true,cat});
+  limb(ctx,airLeg(body,phase,false,false),{cat});
+  const headY=Math.round(-4+phase*6),pitch=lerp(.035,-.035,phase);
+  ctx.save();ctx.translate(1,headY);streamScarf(ctx,wind);
+  posedHead(ctx,cat,blink,expression,voice,0,0,pitch);ctx.restore();
+}
+function ready(ctx,cat,phase,blink,expression,voice){
+  const breath=Math.round(Math.sin(phase)*.8),body=[10,34+breath,52,28+breath];
+  streamTail(ctx,cat,phase*.6,61,24,.5);
+  const rear=[[52,28],[40,38],[62,47],[60,55]];
+  const front=[[10,34],[0,43],[-14,48],[-22,55]];
+  for(const [points,isRear]of [[rear,true],[front,false]]){
+    limb(ctx,points.map(([x,y])=>[x+7,y-3]),{rear:isRear,far:true,cat});
+  }
+  torso(ctx,cat,body,2);
+  limb(ctx,rear,{rear:true,cat});limb(ctx,front,{cat});
+  ctx.save();ctx.translate(-2,4+breath);streamScarf(ctx,phase*.65);
+  posedHead(ctx,cat,blink,expression,voice,0,0,-.025);ctx.restore();
 }
 
-/** Draw Miso. face=1 faces left, exactly as on the home screen. */
-export function miso(ctx,x,ground,t,{cat=false,pose='idle',expression='happy',scale=1,face=1,voice=0}={}){
+/**
+ * Draw Miso; face=1 is the original left-facing home mascot.
+ * gaitPhase: optional explicit cycle fraction; use scene distance/stride.
+ * speed: optional scene px/s, tunes cadence from3Hz at132px/s (default).
+ * It controls animation energy; gaitPhase is the explicit distance lock.
+ * jumpPhase: optional normalized takeoff0 / gathered apex.5 / landing1.
+ * Run/jump/ready use a padded224×152 cache, anchor(68,124), head origin(68,64).
+ * Idle/wave preserve the home drawing and its original ground registration.
+ */
+export function miso(ctx,x,ground,t,{cat=false,pose='idle',expression='happy',scale=1,face=1,voice=0,gaitPhase,speed,jumpPhase}={}){
   t=Number.isFinite(t)?t:0;
-  const frame=mod(Math.floor(t*12),48);
-  const phase=frame/48*TAU;
-  const blinkFrame=mod(Math.floor(t*60),240);
-  const blink=blinkFrame>=156 && blinkFrame<162;
+  const frame=mod(Math.floor(t*12),48),phase=frame/48*TAU;
+  const tick=Math.floor(t*24),clock=tick/24;
+  const cadence=Number.isFinite(speed)?3*Math.abs(speed)/132:3;
+  const gait=mod(Number.isFinite(gaitPhase)?gaitPhase:clock*cadence,1);
+  const cycle=Math.round(gait*64)/64;
+  const air=Number.isFinite(jumpPhase)?Math.round(unit(jumpPhase)*32)/32:
+    Math.round((.42+.16*Math.sin(clock*TAU*1.5))*32)/32;
+  const wind=mod(tick,96)/96*TAU*6;
+  const blinkFrame=mod(Math.floor(t*60),240),blink=blinkFrame>=156&&blinkFrame<162;
   const talk=Math.round(unit(voice)*4)/4;
   const kind=['idle','wave','ready','run','jump'].includes(pose)?pose:'idle';
   const mood=['happy','surprise','determined'].includes(expression)?expression:'happy';
-  const canvas=cached(['m',+cat,kind,mood,frame,+blink,talk].join(':'),176,132,c=>{
-    c.translate(58,52);
-    if(kind==='run'){running(c,cat,mod(frame,8)/8,blink,mood,talk);return;}
-    if(kind==='jump'){jumping(c,cat,phase,blink,mood,talk);return;}
+  const detail=kind==='run'?cycle:kind==='jump'?[air,mod(tick,96)].join(','):
+    kind==='ready'?mod(tick,96):frame;
+  const canvas=cached(['m',+cat,kind,mood,detail,+blink,talk].join(':'),224,152,c=>{
+    c.translate(68,64);
+    if(kind==='run'){running(c,cat,cycle,blink,mood,talk);return;}
+    if(kind==='jump'){jumping(c,cat,air,wind,blink,mood,talk);return;}
+    if(kind==='ready'){ready(c,cat,mod(tick,96)/96*TAU*2,blink,mood,talk);return;}
     tail(c,cat,phase*(cat?3:6),false,cat?29:24,cat?45:43);
-    if(kind==='ready')readyBody(c,cat,phase);
-    else if(cat)catBody(c,kind);else dogBody(c,kind);
+    if(cat)catBody(c,kind);else dogBody(c,kind);
     if(kind==='wave')raisedPaw(c,cat,phase);
-    const bob=kind==='ready'?3:-Math.round(Math.sin(phase*2));
-    c.translate(0,bob);
-    scarf(c,phase*3);
+    c.translate(0,-Math.round(Math.sin(phase*2)));scarf(c,phase*3);
     head(c,cat,blink,{voice:talk},mood);
   });
-  stamp(ctx,canvas,x,ground,58,112,scale,face);
+  stamp(ctx,canvas,x,ground,68,124,scale,face);
 }
 
 function littleScarf(ctx,x,y,phase,red=false){

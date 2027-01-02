@@ -3,181 +3,291 @@ import {layer,randomFrom} from '../../art.js';
 import {hind} from '../../hind.js';
 import {drone as gameDrone} from '../../sprites.js';
 import {mark} from '../../wordmark.js';
-import {background,festival,roofRun,roofGap} from './sets.js';
 import {miso,bunny,chick,bowl} from './cast.js';
 import {pilot} from './pilot.js';
-import {opening,chase} from './action.js';
-import {snacks} from './friends.js';
+import {street,lowerplaza,skyline} from './locations.js';
+import {roofRun,roofGap} from './sets.js';
 
-// This is a pixel drawing, not a downsampled 3D render. Every camera and
-// sprite placement is resolved on the 480×270 drawing grid before export.
-const canvas=document.querySelector('#film'),output=canvas.getContext('2d',{alpha:false});
-const stage=layer(480,270), ink='#211b3b',cream='#fff4d8',gold='#ffd654',mint='#62e6be';
-const logo=document.createElement('canvas');mark(logo,true);
-const {box:b,poly:p,oval:o,line:l,star}=brushes(stage);
-const cut=3.75;
-const clamp=x=>Math.max(0,Math.min(1,x));
-const ease=(t,a,z)=>{const x=clamp((t-a)/(z-a));return x*x*(3-2*x)};
+// A directed sequence, rather than a loop of wide side-on tableaux.
+// All actors share a shot-local path, support plane and stride phase. Camera
+// crops are integer rectangles and never introduce rotation or bilinear blur.
+const canvas=document.querySelector('#film');
+const out=canvas.getContext('2d',{alpha:false}),ctx=layer(480,270);
+const {box:b,poly:p,oval:o,line:l,star}=brushes(ctx);
+const INK='#201937',CREAM='#fff4d8',GOLD='#ffd654',MINT='#62e6be';
+const cut=3.75,clamp=x=>Math.max(0,Math.min(1,x));
+const mix=(a,z,t)=>a+(z-a)*t;
+const ease=(t,a,z)=>{const u=clamp((t-a)/(z-a));return u*u*(3-2*u)};
+const arc=(t,a,z,h)=>t<=a||t>=z?0:Math.sin((t-a)/(z-a)*Math.PI)*h;
 const bell=(t,c,w)=>Math.exp(-(((t-c)/w)**2));
-const mix=(a,z,u)=>a+(z-a)*u;
-function shine(x,y,size,time,color=cream){
- const r=Math.round(size*(.65+.35*Math.sin(time*5+x)));
- if(r>0)star(color,Math.round(x),Math.round(y),r);
+const logo=document.createElement('canvas');mark(logo,true);
+const droneArt=layer(48,48),bossArt=layer(124,68);
+
+function shadow(x,y,width,lift=0){
+ const r=Math.max(5,width-lift*.18);
+ o('#4a294c55',x,y,r,2);o('#4a294c44',x,y,r*.67,1);
 }
-function particles(t,centerX,centerY,amount=12){
- const rnd=randomFrom(372),u=clamp(t/.65);
+function drone(x,y,t,scale=1.6,grab=0,hit=false){
+ droneArt.setTransform(1,0,0,1,0,0);droneArt.clearRect(0,0,48,48);droneArt.imageSmoothingEnabled=false;
+ gameDrone(droneArt,24,18,hit,hit,t);
+ const q=brushes(droneArt);
+ for(const s of [-1,1]){
+  const reach=10+8*grab;
+  q.line(INK,24+s*7,23,24+s*7,23+reach,2);q.line('#8da1ba',24+s*7,23,24+s*7,23+reach);
+  q.line(INK,24+s*7,23+reach,24+s*(7-4*grab),26+reach,2);q.line(GOLD,24+s*7,23+reach,24+s*(7-4*grab),26+reach);
+ }
+ ctx.drawImage(droneArt.canvas,Math.round(x-24*scale),Math.round(y-18*scale),Math.round(48*scale),Math.round(48*scale));
+}
+function aircraft(x,y,t,scale=1.8,phase='guard'){
+ bossArt.clearRect(0,0,124,68);bossArt.imageSmoothingEnabled=false;
+ hind(bossArt,38,38,t,false,phase==='attack',phase);
+ ctx.drawImage(bossArt.canvas,Math.round(x-38*scale),Math.round(y-38*scale),Math.round(124*scale),Math.round(68*scale));
+}
+function crumbs(age,x,y,amount=12,mint=false){
+ if(age<0||age>.70)return;
+ const rng=randomFrom(1347),u=age/.70;
  for(let i=0;i<amount;i++){
-  const a=rnd()*Math.PI*2,travel=(10+rnd()*29)*u;
-  const x=centerX+Math.cos(a)*travel,y=centerY+Math.sin(a)*travel+18*u*u;
-  const size=Math.max(0,Math.round((1-u)*(i%3+1)));
-  if(size)star([cream,gold,mint,'#ff9caa'][i%4],x,y,size);
+  const a=rng()*Math.PI*2,d=(14+rng()*31)*u;
+  const px=x+Math.cos(a)*d,py=y+Math.sin(a)*d+18*u*u;
+  const size=Math.round((1-u)*(1+i%3));
+  if(size)b([CREAM,mint?MINT:GOLD,'#f5a29b','#cf7658'][i%4],px,py,size,size);
  }
 }
-function shade(x,y,r){o('#38204355',x,y,r,3);o('#38204366',x,y,r*.73,2)}
-function drone(x,y,t,scale=2.25,grab=0){
- // Reuse the actual playable drone, then give its grabbers a readable reach.
- stage.save();stage.translate(Math.round(x),Math.round(y));stage.scale(scale,scale);
- stage.imageSmoothingEnabled=false;gameDrone(stage,0,0,false,false,t);
- if(grab){for(const s of [-1,1]){
-  l(ink,s*6,5,s*(9-3*grab),14,2);l('#bccce1',s*6,5,s*(9-3*grab),14);
-  l(ink,s*(9-3*grab),14,s*(4.5+grab),17,2);l('#ffcb48',s*(9-3*grab),14,s*(4.5+grab),17);
- }}stage.restore();
-}
-function garland(t){
- const cord='#37244e';
- for(let x=-20;x<501;x++)b(cord,x,15+Math.round((x-230)**2*.00025));
- for(let i=0;i<11;i++){
-  const x=8+i*47+Math.round(Math.sin(t*1.5+i)*1.2),y=16+Math.round((x-230)**2*.00025);
-  l(cord,x,y,x,y+4);o(cord,x,y+12,7,9);o(i%3?'#ed5260':'#ffe39a',x,y+12,6,8);
-  b(i%3?'#ffae76':cream,x-4,y+6,7,3);b(i%3?'#d84158':'#ffb56b',x-5,y+15,10,2);
-  b(cord,x-3,y+3,6,2);b(cord,x-3,y+20,6,2);l('#ffcb78',x,y+22,x,y+25);
+function skid(t,at,x,y=226){
+ const u=(t-at)/.48;if(u<0||u>1)return;
+ for(let i=0;i<7;i++){
+  const r=Math.round((1-u)*(2+i%3));
+  if(r)o(i%2?'#e5ae91':'#ffd5a6',x-u*(17+i*7),y-2-13*u+i%3,r,r*.55);
  }
 }
-// The robbery is staged as a failed interception, not four held portraits.
-function raid(t,cat){
- background(stage,t+cut,{pan:4+t*2,mode:'festival'});festival(stage,t+cut);
- const first=clamp((t-.38)/1.05),second=clamp((t-2.53)/1.10);
- const jump=4*first*(1-first)*41+4*second*(1-second)*34;
- const x=154+29*ease(t,.38,1.0)+75*ease(t,1.50,3.75);
- const panic=bell(t,.66,.26)+bell(t,1.87,.24);
- shade(x,217,35-jump*.18);
- miso(stage,x,217-jump,t+cut,{cat,scale:1.14,pose:jump>3?'jump':'run',expression:'surprise',face:-1,voice:.35+.4*panic});
- // Friends duck away from the rotor wash, then follow the stolen dinner.
- const bunnyHop=23*bell(t,.88,.25)+11*bell(t,2.16,.28);
- bunny(stage,356+8*ease(t,.5,1.2),217-bunnyHop,t,{scale:1.08,shock:ease(t,.2,.6)});
- chick(stage,287+17*ease(t,.4,1.1)+8*Math.sin(t*10),217-5*Math.abs(Math.sin(t*7)),t,{scale:1.05,shock:ease(t,.15,.5)});
- const descend=1-ease(t,-.1,1.15),lift=ease(t,1.67,3.57),escape=ease(t,2.34,3.84),grab=ease(t,1.2,1.43);
- const bx=228+168*escape,by=215-105*lift;
- bowl(stage,bx,by,t,{scale:1.3});drone(bx,by-65-descend*119,t,2.6,grab);
- const dx=410-91*ease(t,.9,2.7),dy=79+20*Math.sin(t*3);
- drone(dx,dy,t+.7,1.65,.1);
- // A warning bolt cuts the air after Miso's first leap. It passes over the
- // terrace: the rabbit ducks and the dog immediately starts another jump.
- if(t>1.82&&t<2.28){
-  const f=(t-1.82)/.46,px=mix(dx-10,28,f),py=mix(dy+8,157,f);
-  l(ink,px+19,py-2,px-4,py,5);l('#ff8d74',px+18,py-2,px-4,py,3);star(cream,px-4,py,3);
- }
- if(t>1.38&&t<1.8)particles(t-1.38,bx,by-20,8);
- const push=bell(t,1.5,.44);
- return {zoom:1+push*.28,cx:237+escape*34,cy:177-lift*13,shake:bell(t,1.45,.07)*1.3};
+function kibble(x,y,t){
+ const flip=Math.floor(t*12)%2;
+ p(INK,x-3,y-2,x+1,y-3,x+4,y,x+1,y+3,x-3,y+2);
+ p('#be7135',x-2,y-1,x+1,y-2,x+2,y,x+1,y+2,x-2,y+1);
+ b(flip?'#ffe09a':'#e9a34f',x-2,y-1,3,1);
 }
+function pulse(t,a,z,x,y,tx,ty){
+ if(t<a||t>z)return;
+ const u=(t-a)/(z-a),px=mix(x,tx,u),py=mix(y,ty,u);
+ const dx=tx-x,dy=ty-y,len=Math.hypot(dx,dy),ux=dx/len,uy=dy/len;
+ l('#125473',px-ux*16,py-uy*16,px,py,5);
+ l(MINT,px-ux*15,py-uy*15,px,py,3);star(CREAM,px,py,3);
+}
+function bolt(t,a,z,x,y,tx,ty){
+ if(t<a||t>z)return;
+ const u=(t-a)/(z-a),px=mix(x,tx,u),py=mix(y,ty,u);
+ l(INK,px+16,py-3,px-5,py+1,5);l('#ffab78',px+16,py-3,px-5,py+1,3);star(CREAM,px-5,py,2);
+}
+function hero(x,ground,t,cat,{pose='run',scale=.90,expression='determined',voice=0,speed=132,face=-1,jumpPhase,gaitPhase}={}){
+ miso(ctx,Math.round(x),Math.round(ground),t,{cat,pose,scale,face,expression,voice,speed,jumpPhase,gaitPhase});
+}
+// The gait follows travelled ground distance, including the camera track.
+// Jumps receive a single takeoff-apex-landing pose, never a looping leap.
+const leapPhase=(t,a,z)=>clamp((t-a)/(z-a));
+const stride=distance=>distance/44;
+
+function roofShadow(x,clock,jump){
+ const gap=roofGap(clock);ctx.save();ctx.beginPath();
+ ctx.rect(0,0,clamp(gap.left/480)*480,270);const right=clamp(gap.right/480)*480;ctx.rect(right,0,480-right,270);
+ ctx.clip();shadow(x,226,29,jump);ctx.restore();
+}
+
+function opening(t,cat){
+ if(t<2.57){
+  street(ctx,t,{pan:t*132});
+  const jump=arc(t,1.52,2.14,29),x=192+11*ease(t,.65,2.4);
+  shadow(x,226,29,jump);
+  hero(x,226-jump,t,cat,{scale:.88,pose:jump>2?'jump':'run',expression:'happy',jumpPhase:leapPhase(t,1.52,2.14),gaitPhase:stride(t*132+x)});
+  if(t<.63){
+   // Start with a readable close tracking portrait: face, moving legs and
+   // streaming scarf stay together before the wider street reveal.
+   return {zoom:2.2,cx:188,cy:184};
+  }
+  // Foreground lightbox slips behind the camera, clearing the face quickly.
+  if(t>.72&&t<1.17){
+   const x=484-(t-.72)*1130;
+   b(INK,x,0,9,270);b('#b96673',x+2,0,2,270);b(INK,x-18,19,45,45);b('#efb18f',x-15,22,39,39);
+   b('#9d4e65',x-11,26,31,3);b('#fff0bb',x-9,32,27,19);b('#ba6c75',x-7,56,24,2);
+  }
+  return {zoom:1,cx:240,cy:135};
+ }
+ const u=(t-2.57)/1.18,clock=.57+u*1.47,jump=Math.sin(u*Math.PI)*61;
+ skyline(ctx,t,{pan:55+t*52,ground:false});roofRun(ctx,clock);roofShadow(184,clock,jump);
+ hero(184,226-jump,t,cat,{scale:.88,pose:jump>3?'jump':'run',expression:'happy',jumpPhase:u,gaitPhase:stride(clock*110+184)});
+ return {zoom:1.05,cx:235,cy:145};
+}
+
+function friends(t,cat){
+ lowerplaza(ctx,t,{pan:0});
+ const x=139,hop=arc(t,2.45,2.97,10);
+ shadow(x,226,28,hop);shadow(358,226,18);shadow(298,226,11);
+ // Keep the food and faces in separate silhouette spaces, at believable scale.
+ hero(x,226-hop,t,cat,{pose:t>2.44&&t<2.98?'jump':t<1.68?'wave':'idle',scale:.92,expression:t>3.05?'surprise':'happy',voice:t>3.05?.45:.12,jumpPhase:leapPhase(t,2.45,2.97),gaitPhase:stride(x)});
+ if(t>=.77){
+  bunny(ctx,358,226-arc(t,2.01,2.61,16),t,{scale:.88,shock:t>3.05?.55:0});
+  chick(ctx,298,226-arc(t,1.79,2.22,11),t,{scale:.88,shock:t>3.05?.6:0});
+ }
+ const bowlX=222;
+ shadow(bowlX,226,28);bowl(ctx,bowlX,225,t,{scale:.86});skid(t,.64,119);
+ // A single readable arc of food, then two bites, instead of constant confetti.
+ for(let i=0;i<5;i++){
+  const u=(t-.12-i*.035)/.53;if(u<0||u>1)continue;
+  kibble(mix(168,bowlX-8+i*4,u),mix(165,199,u)-Math.sin(u*Math.PI)*29,t+i);
+ }
+ for(const [a,z,tx,ty] of [[1.49,1.94,298,197],[1.68,2.18,356,190]]){
+  const u=(t-a)/(z-a);if(u>0&&u<1)kibble(mix(223,tx,u),mix(201,ty,u)-Math.sin(u*Math.PI)*31,t);
+ }
+ // A shape crosses the meal before the next cut reveals its source.
+ if(t>2.94){
+  const u=ease(t,2.94,3.75);o('#33244488',372-u*144,220,26+u*16,4+u*2);
+  l(INK,271,160,273,151,2);l(INK,284,164,290,157,2);
+ }
+ if(t<.77)return {zoom:2.10,cx:202,cy:190};
+ return {zoom:1.07,cx:244,cy:153};
+}
+
 function cockpit(t){
- // New pixel cockpit keeps the exact playable mouse face and olive palette.
- background(stage,t,{pan:14+t*3,night:.28});
- p(ink,35,270,38,81,88,23,366,23,436,94,449,270);
- p('#3b604d',43,270,47,85,93,30,362,30,428,98,439,270);
- p('#78a46a',51,217,56,87,97,37,358,37,419,101,429,216);
- p('#22415d',67,207,67,93,103,47,353,47,407,105,416,207);
- // Three windows reveal the moving skyline, instead of a flat opaque panel.
- stage.save();stage.beginPath();stage.rect(74,55,329,140);stage.clip();stage.globalAlpha=.76;
- background(stage,t,{pan:15+t*2,night:.34});stage.restore();
- p('#59999b66',75,154,105,57,150,57,112,195);l('#bffff2',92,99,108,60,2);
- b('#243146',229,36,6,116);l('#a3bd73',231,37,231,119,2);
- // Red flight jacket and gloved paws frame the console.
- o(ink,233,195,60,58);o('#b43d58',233,191,55,53);o('#e85b5c',226,180,50,42);
- l(gold,229,170,229,215,2);o(ink,229,181,4);o(gold,228,180,3);b(cream,227,178,2,1);
- const laugh=t>2?Math.sin((t-2)*Math.PI*3)**2:0;
- pilot(stage,168,75-Math.round(laugh*4),t,t>2?(laugh>.45?'open':'smirk'):'rage',2.8);
- o(ink,174,196,16,11);o('#e8bbd1',174,194,13,9);
- const lift=(ease(t,.54,.74)-ease(t,1.39,1.6))*15,reach=ease(t,.54,1.28)-ease(t,1.83,2.3);
- const press=ease(t,1.30,1.60)-ease(t,1.72,2.0);
- const hx=321+reach*19,hy=190-lift+12*press+5*bell(t,1.61,.06);
- // Sloped panel is a series of crisp intentional planes, not a 3D oval.
- p(ink,20,217,77,191,397,191,464,220,480,270,0,270);
- p('#47606b',31,218,81,197,393,197,449,221,462,270,17,270);
- p('#243146',51,223,89,203,388,203,432,224,442,270,38,270);
- for(let i=0;i<5;i++){b(ink,83+i*20,216,15,8);b(i%2?mint:gold,85+i*20,218,10,2);b('#53687d',84+i*20,229,12,2)}
- b(ink,210,210,79,30);b('#112f44',213,213,73,23);
- for(let i=0;i<19;i++)b(i%3?mint:gold,217+i*3,233-Math.round(4+3*Math.sin(t*5+i)),2,Math.round(4+3*Math.sin(t*5+i)));
- // 9.10s: launch button bottoms out under his hand.
- const hit=bell(t,1.61,.067),down=t>=1.6;
- o(ink,343,220,20,9);o('#ed9f3f',343,218,18,8);o('#fff0a0',342,215+hit*3,15,7);
- o(down?mint:'#ff5d62',342,213+hit*4,14,6);b(cream,335,209+hit*4,8,2);
- if(t<1.9){l(ink,286,178,hx,hy,18);l('#b43d58',286,176,hx,hy,13);o(ink,hx,hy+2,15,9);o('#e7b8cc',hx,hy,13,8);
- for(let i=0;i<3;i++){b('#b384ad',hx-8+i*6,hy-1,2,7);b('#ffe1d3',hx-8+i*6,hy-5,4,2)}}
- if(t>1.62&&t<1.98)particles(t-1.62,342,207,6);
- return {};
+ // The cockpit has its own close, cool lighting; no repeated sun through
+ // six successive scenes. Panels are deliberately sparse and angular.
+ b('#172b3d',0,0,480,270);
+ p('#305267',0,23,51,0,428,0,480,32,480,190,0,190);
+ p('#6e8390',26,26,67,7,406,7,456,39,446,163,29,163);
+ p('#826578',38,32,76,17,400,17,444,45,434,153,42,153);
+ p('#d0a0a0',42,44,85,23,393,23,438,50,430,143,45,143);
+ // Distant roofs slide across a small rear window, never across MAUS' face.
+ for(let i=0;i<11;i++){
+  const x=((i*53-t*29)%583+583)%583-51,h=16+(i*13)%30;
+  b(i%2?'#7b637e':'#8f6d89',x,143-h,45,h);b('#e1a49c',x+2,143-h,42,1);
+  for(let a=0;a<4;a++)b('#f3c0a0',x+5+a*9,148-h,3,2);
+ }
+ p('#203448',0,156,25,14,48,0,74,0,50,158);
+ p('#203448',407,0,431,0,456,17,480,157,451,158);
+ b('#203448',240,0,7,139);b('#819eab',241,0,1,119);
+ // The jacket is block shaded, with narrow shoulders rather than a circle.
+ p(INK,163,218,174,158,199,143,258,143,286,163,300,218);
+ p('#963d58',169,216,181,160,201,148,257,148,279,166,292,216);
+ p('#cf5e68',181,162,204,151,253,151,272,165,276,208,178,208);
+ p('#e8887c',183,163,202,151,210,151,198,204,183,204);
+ l('#f6c48e',230,158,230,202,2);
+ const laugh=t>2.02?Math.max(0,Math.sin((t-2.02)*17)):0;
+ pilot(ctx,174,68-Math.round(laugh*3),t,t<2.02?'rage':laugh>.38?'open':'smirk',2.5);
+ // Wrist traverses a clean diagonal to the button, with real contact.
+ const reach=ease(t,.72,1.54)-ease(t,1.80,2.14),hx=277+reach*66,hy=172+reach*34;
+ l(INK,272,163,hx,hy,14);l('#b14b63',272,161,hx,hy,10);
+ p(INK,hx-11,hy-4,hx+8,hy-4,hx+13,hy+4,hx+6,hy+9,hx-9,hy+6);
+ p('#d6a1bd',hx-9,hy-2,hx+6,hy-2,hx+10,hy+4,hx+5,hy+7,hx-7,hy+4);
+ b('#ffdbcb',hx-7,hy-2,12,2);
+ // Console top under the hand, and a few controls with intentional spacing.
+ p(INK,0,225,59,191,403,191,480,225,480,270,0,270);
+ p('#3b5666',12,227,63,197,400,197,467,226,480,270,0,270);
+ p('#233a50',25,231,73,204,392,204,453,231,467,270,10,270);
+ for(let i=0;i<4;i++){b(INK,76+i*22,218,16,9);b(i%2?GOLD:MINT,79+i*22,220,10,2);}
+ b(INK,202,211,81,28);b('#152c42',205,214,75,22);
+ for(let i=0;i<21;i++)b(i%3?MINT:GOLD,210+i*3,230-Math.round(4+2*Math.sin(t*6+i)),1,Math.round(4+2*Math.sin(t*6+i)));
+ const down=ease(t,1.51,1.61),pop=bell(t,1.61,.08);
+ p(INK,320,207,353,207,361,215,351,224,321,224,314,216);
+ p('#b35f5f',321,209,351,209,357,216,349,221,323,221,317,216);
+ b(down>.8?MINT:'#ed6c79',323,205+pop*3,26,10);b('#ffe7a8',325,204+pop*3,21,2);
+ // Hand must be composited after the console during the press.
+ if(reach>.83){o(INK,hx,hy,12,7);o('#e5b8ca',hx,hy-1,10,5);b('#ffdfd1',hx-6,hy-4,11,2);}
+ if(t>1.61&&t<1.98)crumbs(t-1.61,339,204,6,true);
 }
 function villain(t){
- if(t<1.08){
-  background(stage,t,{pan:20+t*6,night:.12});
-  stage.save();stage.translate(Math.round(361-145*ease(t,0,1.08)),132-Math.round(t*13)+Math.round(Math.sin(t*8)*3));const approach=1.62+ease(t,0,1.08)*1.05;stage.scale(approach,approach);
-  hind(stage,-17,0,t,false,false,'guard');stage.restore();
-  return {};
+ if(t<.96){
+  skyline(ctx,t,{pan:156+t*71,night:.16});
+  aircraft(447-ease(t,0,.96)*190,121-12*Math.sin(t*3),t,1.7+.7*ease(t,0,.96));
+  return {zoom:1,cx:240,cy:135};
  }
  cockpit(t);
- if(t<2)return {zoom:1.55,cx:325,cy:194};
- if(t>2.52)return {zoom:1.12+ease(t,2.52,3.75)*.43,cx:230,cy:129};
- return {zoom:1.09,cx:228,cy:148};
+ if(t<2.15)return {zoom:1.83,cx:323,cy:191};
+ return {zoom:1.46,cx:229,cy:116};
 }
-// A rapid close-up leads into a complete rooftop dodge. The same exact
-// mascot geometry is re-posed every 1/12 second, on top of continuous travel.
+
+function raid(t,cat){
+ lowerplaza(ctx,t,{pan:0});
+ const lift=ease(t,1.67,3.57),escape=ease(t,2.34,3.84),grab=ease(t,1.20,1.43);
+ const x=222+168*escape,y=225-105*lift,descent=1-ease(t,-.1,1.15);
+ const leap=arc(t,1.53,2.52,46),heroX=139+72*ease(t,1.46,3.50);
+ shadow(heroX,226,28,leap);
+ hero(heroX,226-leap,t,cat,{pose:leap>3?'jump':t>1.46?'run':'ready',scale:.92,expression:'surprise',voice:.4,jumpPhase:leapPhase(t,1.53,2.52),gaitPhase:stride(heroX)});
+ bunny(ctx,358+9*ease(t,1.1,2.1),226-arc(t,1.42,2.05,15),t,{scale:.88,shock:.7});
+ chick(ctx,298+9*Math.sin(t*8)*ease(t,.2,.6),226-arc(t,1.08,1.59,12),t,{scale:.88,shock:.8});
+ bowl(ctx,x,y,t,{scale:.86});
+ // The moving clamp tip is registered to the rim, not to an arbitrary offset.
+ drone(x,y-58-descent*126,t,1.55,grab);
+ drone(411-42*ease(t,.4,2.5),99+Math.sin(t*4)*9,t+.4,1.1,.15);
+ if(t>1.4&&t<1.75)crumbs(t-1.4,x,y-18,5);
+ if(t<1.51)return {zoom:1.84,cx:190,cy:183};
+ if(t<2.63)return {zoom:1.24,cx:229+escape*48,cy:155};
+ return {zoom:1,cx:240,cy:135};
+}
+
 function resolve(t,cat){
- background(stage,t+15,{pan:35+t*72,mode:'run'});
- // Start four seconds before the next gap so the dog has room to accelerate.
- roofRun(stage,-4+t);
- if(t<.48){
-  miso(stage,195,226,t,{cat,scale:1.4,expression:'determined',pose:'ready',face:-1,voice:.25});
-  return {zoom:1.88+ease(t,0,.48)*.12,cx:205,cy:122};
+ skyline(ctx,t,{pan:35+t*132,ground:false});roofRun(ctx,-4+t);
+ if(t<.49){
+  hero(199,226,t,cat,{pose:'ready',scale:1.12,expression:'determined'});
+  return {zoom:2.2,cx:206,cy:188};
  }
- const enter=ease(t,.48,.92),spring=clamp((t-.98)/1.12),jump=4*spring*(1-spring)*47;
- const x=118+enter*63+28*ease(t,2.4,3.75),ground=226-jump;
- shade(x,226,35-jump*.18);
- miso(stage,x,ground,t+18,{cat,pose:jump>3?'jump':'run',expression:'determined',scale:1.12,face:-1,voice:.18+.78*bell(t,1.30,.13)+.4*bell(t,1.61,.1)});
- const dx=358-28*Math.sin(t*2),dy=118+8*Math.sin(t*4);
- if(t<1.86)drone(dx,dy,t,2.1,.2);
- if(t>.62&&t<1.20){
-  const u=(t-.62)/.58,px=mix(dx-12,61,u),py=mix(dy+9,195,u);
-  l(ink,px+18,py,px-4,py,5);l('#ff9c83',px+18,py,px-4,py,3);star(cream,px-4,py,2);
- }
- // A bark at16.28s charges the bell; its short pulse knocks aside the drone.
- const charge=bell(t,1.3,.14);
- if(charge>.02){star(mint,x+24,ground-67,Math.round(charge*8));star(cream,x+24,ground-67,Math.round(charge*3));}
- if(t>1.35&&t<1.86){
-  const u=(t-1.35)/.51,px=mix(x+25,dx,u),py=mix(ground-68,dy,u);
-  l('#125473',px-16,py,px,py,5);l(mint,px-15,py-1,px,py-1,3);star(cream,px,py,3);
- }
- if(t>=1.86&&t<2.38){
-  const u=(t-1.86)/.52;drone(dx+u*146,dy-u*89+20*u*u,t*2,2.1*(1-u*.25),0);
-  particles(t-1.86,dx,dy,14);
- }
- // Foreground struts create parallax without hiding the actor's face.
- for(let i=0;i<3;i++){const px=480-((t*157+i*179)%660);if(px<40||px>320)b('#31243f',px,245,8,25);}
- return {zoom:1.05,cx:240+10*Math.sin(t),cy:142,shake:bell(t,1.86,.09)*1.4};
+ const jump=arc(t,.80,1.95,56),ground=226-jump,x=184+20*ease(t,2.4,3.75);
+ shadow(x,226,27,jump);
+ hero(x,ground,t,cat,{pose:jump>2?'jump':'run',scale:.88,
+  voice:.18+.8*bell(t,1.3,.14),jumpPhase:leapPhase(t,.80,1.95),gaitPhase:stride(t*110+x)});
+ // An enemy dives UNDER the jumping hero, then crosses the foreground.
+ // This is an escape and a first charge, reserving the counterattack for
+ // the last shot instead of repeating the same explosion twice.
+ bolt(t,.66,1.19,390,151,53,204);
+ const swoop=ease(t,.60,2.50),depth=Math.sin(swoop*Math.PI);
+ if(t<2.50)drone(407-530*swoop,134+72*depth,t,1.02+1.3*depth,.12);
+ const power=bell(t,1.30,.15);
+ if(power>.05){star(MINT,x+23,ground-60,Math.round(power*7));star(CREAM,x+23,ground-60,Math.round(power*3));}
+ if(t>1.12&&t<1.82)return {zoom:1.18,cx:215,cy:171};
+ return {zoom:1,cx:240,cy:135};
 }
-const shots=[(t,cat)=>opening(stage,t,cat),(t,cat)=>snacks(stage,t,cat),villain,raid,resolve,(t,cat)=>chase(stage,t,cat)];
+
+function chase(t,cat){
+ // Integrate velocity 1-smoothstep instead of multiplying a position by
+ // easing. The roof keeps moving forwards while braking, then stops.
+ const u=clamp((t-2.32)/.56);
+ const world=t<2.32?t:2.32+.56*(u-u*u*u+.5*u*u*u*u);
+ skyline(ctx,t,{pan:132*world,ground:false});roofRun(ctx,world);
+ const jump=arc(t,.57,2.04,66),ground=226-jump;
+ const brake=ease(t,2.30,2.88),x=184-18*brake;
+ roofShadow(x,world,jump);
+ // The stolen bowl flies past at a different depth; it remains the objective.
+ const carrierX=358+t*46,carrierY=87+4*Math.sin(t*3);
+ bowl(ctx,carrierX,carrierY,t,{scale:.42});drone(carrierX,carrierY-35,t,1.02,1);
+ if(t<1.82)drone(350-t*8,130+Math.sin(t*4)*5,t,1.48,.2,t>1.78);
+ bolt(t,.73,1.08,328,134,83,202);
+ const charge=bell(t,1.17,.13);
+ if(charge>.02)star(MINT,x+23,ground-60,Math.round(charge*8));
+ pulse(t,1.18,1.82,x+23,ground-60,335,132);
+ crumbs(t-1.82,335,132,22,true);
+ hero(x,ground,t,cat,{pose:t>=2.88?'ready':jump>3?'jump':'run',scale:.88,speed:132*(1-brake),voice:.2+.4*charge,jumpPhase:leapPhase(t,.57,2.04),gaitPhase:stride(world*110+x)});
+ skid(t,2.45,x-18);
+ // A wide final reveal gives the antagonist visual weight and a clean title.
+ if(t>2.30){
+  const u=ease(t,2.3,3.12),hx=mix(584,306,u),hy=123+Math.sin(t*6)*2;
+  aircraft(hx,hy,t,1.64,'warning');
+  if(t>3.04){
+   ctx.drawImage(logo,27,23,236,45);
+   b('#f6df9c',31,75,36,1);b('#f6df9c',222,75,35,1);
+  }
+ }
+ return {zoom:1,cx:240,cy:135,shake:bell(t,1.84,.065)*1.2};
+}
+
+const shots=[opening,friends,villain,raid,resolve,chase];
 window.renderFrame=(time,cat=false)=>{
  const t=Math.max(0,Math.min(22.499,time)),index=Math.min(5,Math.floor(t/cut)),local=t-index*cut;
- stage.setTransform(1,0,0,1,0,0);stage.globalAlpha=1;stage.imageSmoothingEnabled=false;
- stage.clearRect(0,0,480,270);const cam=shots[index](local,cat)||{};
- output.imageSmoothingEnabled=false;output.setTransform(1,0,0,1,0,0);
- const z=cam.zoom||1,sw=Math.round(480/z),sh=Math.round(270/z);
- const sx=Math.max(0,Math.min(480-sw,Math.round((cam.cx||240)-sw*.5))),sy=Math.max(0,Math.min(270-sh,Math.round((cam.cy||135)-sh*.5)));
+ ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=1;ctx.imageSmoothingEnabled=false;
+ const cam=shots[index](local,cat)||{};
+ out.imageSmoothingEnabled=false;out.setTransform(1,0,0,1,0,0);
+ const zoom=cam.zoom||1,sw=Math.round(480/zoom),sh=Math.round(270/zoom);
+ const sx=Math.max(0,Math.min(480-sw,Math.round((cam.cx??240)-sw/2)));
+ const sy=Math.max(0,Math.min(270-sh,Math.round((cam.cy??135)-sh/2)));
  const shake=Math.round((cam.shake||0)*Math.sin(local*83));
- output.drawImage(stage.canvas,sx,sy,sw,sh,-Math.abs(shake),0,480+Math.abs(shake)*2,270);
+ out.drawImage(ctx.canvas,sx,sy,sw,sh,-Math.abs(shake),0,480+Math.abs(shake)*2,270);
  return {shot:index,time:t,cat,width:480,height:270};
 };
-// Native letterboxing/controls/subtitles are supplied by the game, not baked
-// into either animal's raster. The standalone MP4 adds its own French text.
 await document.fonts.load('17px Pixel');await document.fonts.ready;
 window.renderFrame(0,false);

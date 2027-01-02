@@ -50,6 +50,6 @@ const out=path.join(folder,'renders');
    encoder.stdin.end();const [code]=await done;assert.equal(code,0,'FFmpeg capture failed');
   }catch(error){encoder.kill('SIGTERM');throw error}
  }
- assert.deepEqual(errors,[]);console.log('Pixel film capture passed; native 480x270 / 24 fps / 540 frames');
+ assert.deepEqual(errors,[]);console.log(review?'Review passed: 48 native images, both animals':'Pixel film capture passed; native 480x270 / 24 fps / 540 frames per animal');
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exit(1)});
