@@ -246,7 +246,7 @@ def cockpit():
     swell(8.91,.27,-29,310,3800,(0,.27))
     hit(9.10,-18,163,.2,1.42);wood(9.124,-23,.25,1129);wood(9.19,-28,.23,643)
     bend(9.157,.088,-27,[739,740],.24);bend(9.262,.144,-28,[1108,1109],.23)
-    # The pilot's jaw in maus.py lifts as sin²(3π(t−2.02)). A glottal
+    # The pilot starts laughing at9.52s in film.js. A glottal
     # excitation through three vowel resonances makes four comic 'neh he ha'.
     for i,f in enumerate([390,447,417,353]):
         t=times(.286);u=t/t[-1]
@@ -288,7 +288,7 @@ def dash():
         swell(18.74,3.91,-32,182,4300,(s*.75,-s*.8),.48)
     for i,start in enumerate([18.77,18.87,19.04,19.13,19.29,20.71,20.79,20.98,21.065,21.24,21.346,21.56,21.63,21.84,21.94,22.11,22.19,22.36]):
         hit(start,-30 if i%2 else -26,205+i%2*65,-.22+i%2*.15,1.06)
-    hit(19.32,-21,156,-.27);swell(19.26,.58,-24,305,3600,(-.23,.16),.37)
+    hit(19.25,-23,156,-.27);wood(20.37,-25,-.2,690);swell(19.26,.58,-24,305,3600,(-.23,.16),.37)
     bend(19.326,.26,-25,[362,442,669,854],-.24)
     # A plosive energy bolt, a rubbery burst, and fragments ringing in D.
     hit(19.93,-20,282,-.19,1.4)

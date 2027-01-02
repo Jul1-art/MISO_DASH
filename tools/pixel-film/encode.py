@@ -1,4 +1,4 @@
-"""Scale the original pixel drawings 4× with nearest-neighbour, then encode.
+"""Scale the original pixel drawings 3× with nearest-neighbour, then encode.
 
 Usage from any directory: python3 tools/pixel-film/encode.py [--app game-root]
 All source PNG pixels are preserved in the FFV1 intermediates. No smoothing,

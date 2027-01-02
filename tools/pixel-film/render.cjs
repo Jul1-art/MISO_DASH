@@ -10,7 +10,7 @@ const out=path.join(folder,'renders');
 (async()=>{
  await fs.mkdir(out,{recursive:true});const browser=await chromium.launch({args:['--no-sandbox']});
  try {
- const page=await browser.newPage({viewport:{width:960,height:540},deviceScaleFactor:1});
+ const page=await browser.newPage({viewport:{width:1280,height:720},deviceScaleFactor:1});
  page.on('console',m=>console.error('browser:',m.text()));page.on('requestfailed',r=>console.error('requestfailed',r.url(),r.failure()));
  const errors=[];page.on('pageerror',e=>{errors.push(e.message);console.error(e.stack)});
  await page.route('**/*',async route=>{
@@ -36,6 +36,18 @@ const out=path.join(folder,'renders');
   for(let shot=0;shot<6;shot++)for(const [index,t] of [.45,1.35,2.35,3.45].entries()){
    await fs.writeFile(path.join(out,animal+'-review-'+shot+'-'+index+'.png'),await png(shot*3.75+t,cat));
   }
+  if(argv.includes('--audit')){
+   // Dense sequence strips expose foot sliding, hand contacts and cuts;
+   // sparse scene contact sheets alone cannot review an animation.
+   const moments={run:[.8,.9,1,1.1,1.2,1.3,1.4,1.5],
+    dinner:[3.75,3.88,3.96,4.12,4.34,4.55,4.80,5.05],
+    button:[8.88,8.98,9.05,9.10,9.18,9.28,9.48,9.62],
+    theft:[12.25,12.40,12.55,12.68,12.88,13.15,13.45,13.85],
+    dodge:[15.50,15.66,15.83,16,16.16,16.33,16.5,16.66],
+    leap:[19.17,19.25,19.42,19.62,19.85,20.05,20.25,20.37]};
+   for(const [name,times]of Object.entries(moments))for(const [i,t]of times.entries())
+    await fs.writeFile(path.join(out,animal+'-audit-'+name+'-'+i+'.png'),await png(t,cat));
+  }
   if(review)continue;
   // Each take is small and independently replaceable. FFV1 preserves every
   // exact RGB pixel before the two delivery codecs are generated.
@@ -50,6 +62,6 @@ const out=path.join(folder,'renders');
    encoder.stdin.end();const [code]=await done;assert.equal(code,0,'FFmpeg capture failed');
   }catch(error){encoder.kill('SIGTERM');throw error}
  }
- assert.deepEqual(errors,[]);console.log(review?'Review passed: 48 native images, both animals':'Pixel film capture passed; native 480x270 / 24 fps / 540 frames per animal');
+ assert.deepEqual(errors,[]);console.log(review?'Review passed: 48 native images, both animals':'Pixel film capture passed; native 640x360 / 24 fps / 540 frames per animal');
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exit(1)});

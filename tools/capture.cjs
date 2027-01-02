@@ -36,7 +36,7 @@ async function prepareReplay(page, firstSeed) {
   await page.addInitScript(initial => {
     if (location.origin !== 'http://miso.test') return;
     // Rehearsals start directly in the course, including after a film revision.
-    localStorage.setItem('miso.anime.directors.v1','seen');
+    localStorage.setItem('miso.anime.redraw2d.v1','seen');
     const draw = crypto.getRandomValues.bind(crypto);
     crypto.getRandomValues = array => {
       if (!(array instanceof Uint32Array) || array.length !== 1) return draw(array);

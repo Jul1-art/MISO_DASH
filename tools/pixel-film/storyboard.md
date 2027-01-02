@@ -1,46 +1,53 @@
-# Le festin de Miso — mini-trailer pixel art 2D
+# Le festin de Miso — refonte dessinée en 2D
 
-22,5 secondes à 24 images/s : six plans de 3,75 secondes, soit 540 images
-par animal. Le dessin natif 480 × 270 est agrandi quatre fois en
-1 920 × 1 080 au plus proche voisin. Miso conserve le dessin du visage,
-le pelage et le foulard de la mascotte de l’accueil. Son corps et ses
-quatre membres articulés passent par des poses d’appui, de rassemblement
-et d’extension. Les drones, le Hind et le titre viennent des dessins du
-jeu. Les décors sont dessinés en Canvas 2D sur cette même grille.
+22,5 secondes, 540 images par animal à 24 images/s. Le dessin natif
+640 × 360 est agrandi exactement trois fois au plus proche voisin.
+Aucun rendu 3D. La caméra recadre des dessins 2D sur des rectangles entiers.
 
-Le montage des six séquences est centralisé dans [film.js](film.js) :
-`opening`, `friends`, `villain`, `raid`, `resolve` et `chase`. Les trois
-lieux extérieurs de [locations.js](locations.js) sont la rue commerçante
-en travelling, la place aux lanternes et le panorama de Tokyo. Les
-surfaces des toits et leur ouverture sont fournies par [sets.js](sets.js).
-Le cockpit est dessiné directement dans le montage.
+La palette du jeu sert de fil conducteur : ombres prune, pelage roux/crème,
+foulard turquoise, vitrines ambrées et ciel violet/abricot. Le chien et le
+chat sont redessinés ensemble pour donner une anatomie cohérente, un museau
+propre à chaque animal et des pattes qui participent réellement à la course.
 
-| Temps | Source | Action à l’image |
+## Dessins et animation
+
+- actors.js : chien/chat ; quatre membres, hanches/épaules, museau, oreilles,
+  queue et rubans. Course calculée par la distance, saut en trois temps,
+  réception comprimée, glissade basse et patte tendue puis repliée.
+- props.js : lapin, poussin, pilote, drone, bol et croquettes. Les formes
+  sont d’abord dessinées en pixels entiers dans une couche native ; seul
+  le dessin complet est agrandi, pour garder les contours nets.
+- places.js : rue commerçante, jardin du festival et toits de Tokyo.
+  La rue défile selon la même distance que la foulée ; les toits cachent
+  explicitement leur sol dans le fossé et laissent voir la ville derrière.
+- film.js : trajectoires, timing, cadrage et effets de toutes les actions.
+
+## Montage
+
+| Temps | Action | Cadre et son |
 |---|---|---|
-| 0–3,75 s | [film.js — opening](film.js) | Gros plan du visage de Miso en pleine course, puis travelling dans la rue commerçante. Le cadre s’ouvre ensuite sur les toits de Tokyo pendant un saut entre deux bâtiments. |
-| 3,75–7,50 s | [film.js — friends](film.js) | Miso nourrit ses amis d’un geste de patte, devant le bol posé au sol à x=222. Les croquettes suivent deux arcs vers le lapin et le poussin ; les amis bondissent, puis une ombre annonce l’arrivée des drones. |
-| 7,50–11,25 s | [film.js — villain / cockpit](film.js) | Le Hind approche, puis le plan passe au cockpit. MAUS tend la main, appuie sur le bouton et ricane ; le cadrage se rapproche de son visage. |
-| 11,25–15,00 s | [film.js — raid](film.js) | Deux drones descendent vers le repas. L’un referme ses pinces sur le bol, le soulève et s’échappe. Miso bondit pour tenter de l’intercepter ; le lapin et le poussin réagissent au départ du dîner. |
-| 15,00–18,75 s | [film.js — resolve](film.js) | Après un gros plan déterminé, Miso esquive un drone qui traverse le premier plan. Il poursuit sa course et charge son grelot pour la riposte à venir. |
-| 18,75–22,50 s | [film.js — chase](film.js) | Miso franchit l’espace entre deux toits, évite un tir et détruit le drone d’escorte avec une impulsion du grelot. Après l’atterrissage et le freinage, le Hind lui barre la route face à face. Le titre entre ; le drone porteur s’échappe avec le bol. |
+| 0–3,75 s | Miso court dans la rue du festival ; façades et lampions passent autour de lui. | Portrait en travelling, révélation de la rue, enseigne au premier plan. Pas, clochettes, fête. |
+| 3,75–7,50 s | Miso tend la patte, verse des croquettes puis la replie. Lapin et poussin attrapent deux bouchées, bondissent et réagissent à une ombre. | Gros plan du geste puis ensemble du jardin. Croquettes sèches, tintements, passage du rotor. |
+| 7,50–11,25 s | Le Hind arrive au-dessus de la ville. MAUS actionne un bouton, retire la main puis rit. | Hind en profil, cockpit, insert uniquement sur la main, retour visage. Contact à 9,10 s et rire à 9,52 s. |
+| 11,25–15,00 s | Le drone descend, ferme ses pinces sur les deux côtés du bol et s’élève. Miso tente un bond pour le récupérer ; le voleur s’éloigne. | Plan du bol et des réactions, puis ensemble. Verrouillage à 12,68 s, moteurs qui remontent. |
+| 15,00–18,75 s | Miso se couche en glissade sous un drone et un tir, charge son grelot puis repart au galop. | Cadre proche puis rue défilante. Frottement, souffle de passage et voix propre au chien/chat à 16,28 s. |
+| 18,75–22,50 s | Préparation, saut entre deux toits, impulsion du grelot et réception. Le drone d’escorte est écarté ; le bol reste hors de portée. Le Hind bloque la route. | Saut lié au fossé mobile, impulsion à 19,93 s et impact à 20,57 s. Freinage, face-à-face et titre. |
 
-La caméra, les déplacements, les poses et les effets sont calculés à partir
-du temps du plan. Chaque saut utilise une progression `jumpPhase` commune
-au décollage, au passage du sommet et à la réception pour relier la pose
-à la trajectoire. Le galop peut recevoir une phase de foulée issue de la
-distance parcourue. Le sol et l’ouverture entre les toits partagent la
-même horloge dans la poursuite ; leur défilement ralentit avec Miso lors
-du freinage final. Seule cette dernière séquence détruit le drone d’escorte.
+Le freinage intègre la vitesse au lieu d’inverser le décor. Le temps du film
+est l’unique horloge ; les rendus isolés doivent être identiques après un
+changement de scène ou d’animal. Les contrôles de rendu produisent les
+48 images de scène et, avec --audit, 96 vues supplémentaires réparties
+sur les actions pour vérifier les contacts et les phases du mouvement.
 
-Les versions chien et chat utilisent les textes FR/EN raccourcis de
-[story.js](../../story.js), synchronisés par le temps de la vidéo. La
-révision de lecture est `anime.directors.v1` dans [game.js](../../game.js).
-Pause, passage du film et relecture depuis l’accueil restent disponibles.
-Les WebM utilisent les sous-titres du lecteur ; le MP4 autonome intègre
-les sous-titres français.
+## Intégration
 
-La partition et les bruitages de [score.py](score.py) conservent le format
-de six séquences de 3,75 secondes à 128 BPM. Les aboiements et le miaulement
-réutilisent les extraits intégrés au jeu, crédités dans le README. Les
-prérequis et les commandes de contrôle, rendu et encodage sont décrits
-dans la section « Recréer le film et sa bande-son » du README.
+Révision de première lecture : anime.redraw2d.v1. La progression du jeu
+reste conservée. Pause, passage et relecture depuis la pellicule de
+l’accueil restent disponibles ; sous-titres FR/EN pilotés par le temps
+réel de la vidéo. Les WebM sont sans texte intégré et le MP4 autonome
+porte les sous-titres français.
+
+La partition originale à 128 BPM et les bruitages sont synthétisés par
+score.py. Les voix des animaux réutilisent les extraits déjà présents
+dans le jeu, avec leurs crédits dans le README. Voir ce dernier pour
+les prérequis, le rendu déterministe et l’encodage des trois livraisons.
