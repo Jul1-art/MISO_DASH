@@ -2,7 +2,7 @@ html:not([data-mode=ready]) #replayStory,html[data-mode=story] :is(header,#cover
 /* The film keeps its whole 16:9 frame. On portrait screens the surrounding
    matte provides room for the dialogue rather than cropping the characters. */
 #story {position:absolute;inset:0;z-index:60;isolation:isolate;background:#100f1a;--accent:#ffcd56;}
-#storyPicture {position:absolute;inset:0;width:100%;height:100%;object-fit:contain;cursor:pointer;}
+#storyPicture {position:absolute;inset:0;width:100%;height:100%;object-fit:contain;image-rendering:pixelated;cursor:pointer;}
 #story[data-shot='2'] {--accent:#ff96b6;}
 #story[data-shot='3'] {--accent:#b9d7ff;}
 #story:is([data-shot='1'],[data-shot='4'],[data-shot='5']) {--accent:#62e6be;}

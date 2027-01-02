@@ -26,7 +26,7 @@ import { settings } from './settings.js';
 
 // Only the prologue's viewed flag is versioned. Returning players see the
 // revised film once; their records, wallet, tour and preferences stay intact.
-const storyStorage = 'anime.v2';
+const storyStorage = 'anime.pixel.v1';
 let seenStory = false;
 const story = createStory();
 const tour = loadTour();

@@ -12,7 +12,7 @@ C’est la fête des lanternes à Tokyo. Miso a préparé un dîner pour ses ami
 
 [Regarder le film en français (MP4, 1080p)](intro.mp4)
 
-Ce **court métrage animé de 22,5 secondes** existe en deux versions **1080p** : Miso chien ou Miso chat. Le ciel et Tokyo sont peints par le générateur ; les personnages et le Hind sont rendus en 3D, avec ombres douces, queue animée et pattes articulées. L’impulsion part du grelot de Miso. Dans le jeu, les sous-titres suivent la langue choisie, français ou anglais, et les commandes restent discrètes au-dessus de l’image. Le film démarre avant ta première course ; cette nouvelle version est aussi proposée une fois aux joueurs qui avaient déjà vu le prologue précédent, sans toucher à leur progression. La **pellicule** en haut de l’accueil permet de le revoir. Appuie sur **Espace** pour mettre en pause ou sur **Échap** pour passer. Le chrono attend la fin du film.
+Ce **court métrage en pixel art 2D de 22,5 secondes** existe en deux versions **1080p** : Miso chien ou Miso chat. Il reprend les dessins et les couleurs de l’accueil : la même tête, le même pelage et le même foulard pour Miso, accompagnés d’un lapin blanc et d’un poussin. Tokyo, le festin, les drones et le Hind sont dessinés sur une grille **480 × 270**, animée à **24 images par seconde**, puis agrandie quatre fois au plus proche voisin. Les pattes, la queue, le foulard et les expressions suivent l’action. L’impulsion part du grelot de Miso. Dans le jeu, les sous-titres suivent la langue choisie, français ou anglais, et les commandes restent discrètes au-dessus de l’image. Le film démarre avant ta première course ; cette nouvelle version est aussi proposée une fois aux joueurs qui avaient déjà vu le prologue précédent, sans toucher à leur progression. La **pellicule** en haut de l’accueil permet de le revoir. Appuie sur **Espace** pour mettre en pause ou sur **Échap** pour passer. Le chrono attend la fin du film.
 
 ## Première course
 
@@ -90,18 +90,24 @@ Pour actualiser les démonstrations de l’aide, installe également FFmpeg avec
 <details>
 <summary><strong>Recréer le film et sa bande-son</strong></summary>
 
-Le [montage](tools/anime/movie.py) pilote les personnages, la caméra et les décors. La [partition](tools/anime/sound/lanterns.py) suit les mêmes six séquences de 3,75 secondes. Pour refaire un rendu, il faut Python 3, NumPy, Pillow, Pycairo, SciPy, SoundFile, ModernGL avec EGL, FFmpeg (libass, x264, VP9 et Opus), DejaVu Sans et environ 6 Go de stockage temporaire.
+Le [montage Canvas 2D](tools/pixel-film/film.js), les [personnages](tools/pixel-film/cast.js) et les [décors](tools/pixel-film/sets.js) dessinent six séquences de 3,75 secondes. Le [rendu](tools/pixel-film/render.cjs) capture les versions chien et chat à leur résolution native de 480 × 270. Il faut Node.js, `playwright-core` et son Chromium, Python 3 avec NumPy, SciPy et SoundFile, ainsi que FFmpeg avec FFV1, libvpx-vp9, libopus, libx264, AAC et les filtres `ass` et `loudnorm`. La police DejaVu Sans sert aux sous-titres du MP4 ; la police Jersey du dépôt est utilisée pendant le rendu.
 
-    cd tools/anime
-    python3 panorama.py
-    python3 sound/lanterns.py
-    python3 review.py   # planches de contrôle et test du rendu isolé
-    python3 movie.py
-    python3 encode.py dog
-    python3 encode.py cat
-    python3 encode.py intro
+Depuis la racine du dépôt, après la préparation de Chromium décrite ci-dessus :
 
-Le dossier local « rushes » sert de cache : après un changement de dessin, déplace ce dossier avant de relancer le rendu. Les commandes d’encodage remplacent les vidéos à la racine du jeu.
+```sh
+node tools/pixel-film/render.cjs --review
+```
+
+Cette première commande vérifie qu’une image reste identique après le rendu d’une autre scène, puis produit **48 PNG de contrôle** dans `tools/pixel-film/renders/` : quatre instants par séquence, pour chaque animal. Vérifie ces images avant de lancer le rendu complet et l’encodage :
+
+```sh
+node tools/pixel-film/render.cjs
+python3 tools/pixel-film/encode.py
+```
+
+Le rendu complet recrée les images de contrôle et capture 540 images par animal dans les intermédiaires FFV1 `dog.mkv` et `cat.mkv`. L’[encodage](tools/pixel-film/encode.py) agrandit les pixels au plus proche voisin vers 1 920 × 1 080 et remplace `dog-intro.webm`, `cat-intro.webm` et `intro.mp4` à la racine du jeu. Les WebM utilisent les sous-titres français ou anglais du lecteur ; le MP4 autonome intègre les sous-titres français de [story.js](story.js).
+
+Si `renders/dog.wav` ou `renders/cat.wav` manque, l’encodage appelle automatiquement la [partition et les bruitages](tools/pixel-film/score.py). Pour les recalculer après une modification sonore, exécute `python3 tools/pixel-film/score.py .` avant l’encodage. Les scripts réutilisent les aboiements et le miaulement déjà présents dans le jeu. Le rendu et l’encodage acceptent `--app chemin/du/jeu` pour désigner une autre racine ; le dossier `renders/` reste à côté des scripts.
 
 </details>
 
